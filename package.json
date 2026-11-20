@@ -6,7 +6,6 @@
     "browser:install": "node e2e/browser.cjs",
     "dev": "turbo dev",
     "build": "turbo build",
-    "prepare": "husky",
     "verify": "./scripts/verify.sh",
     "type-check": "turbo type-check",
     "lint:fix": "turbo lint:fix",
@@ -44,7 +43,6 @@
     "eslint": "^9.39.2",
     "eslint-config-next": "^16.4.3",
     "eslint-plugin-simple-import-sort": "^13.0.0",
-    "husky": "^9.1.7",
     "lint-staged": "^17.0.5",
     "lucide-react": "^0.563.0",
     "prettier": "^3.8.1",
@@ -58,5 +56,5 @@
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@11.28.9"
+  "packageManager": "pnpm@12.21.0"
 }

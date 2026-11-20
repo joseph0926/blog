@@ -4,11 +4,10 @@ React와 TypeScript로 제품 문제를 해결하며 배운 내용을 기록하�
 
 [블로그 바로가기](https://www.joseph0926.com) · [English](https://www.joseph0926.com/en)
 
-[![CI](https://github.com/joseph0926/blog/actions/workflows/ci.yml/badge.svg)](https://github.com/joseph0926/blog/actions/workflows/ci.yml)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-149eca)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178c6)](https://www.typescriptlang.org/)
-[![pnpm](https://img.shields.io/badge/pnpm-11-f69220)](https://pnpm.io/)
+[![pnpm](https://img.shields.io/badge/pnpm-12-f69220)](https://pnpm.io/)
 
 ![김영훈 기술 블로그 홈 화면](./docs/readme-preview.png)
 
@@ -31,7 +30,7 @@ React와 TypeScript로 제품 문제를 해결하며 배운 내용을 기록하�
 | UI           | Tailwind CSS 4, Radix UI, Motion                                        |
 | 다국어       | `next-intl`, `date-fns`                                                 |
 | 품질         | Vitest, Playwright, ESLint, Prettier, GitHub Actions                    |
-| 워크스페이스 | pnpm 11, Turborepo 2                                                    |
+| 워크스페이스 | pnpm 12, Turborepo 2                                                    |
 
 ## 프로젝트 구조
 
@@ -53,7 +52,7 @@ React와 TypeScript로 제품 문제를 해결하며 배운 내용을 기록하�
 
 ## 로컬 실행
 
-Node.js 24와 pnpm 11.15.1이 필요합니다. 저장소 루트에서 실행합니다.
+Node.js 24.22.3과 pnpm 12.21.0이 필요합니다. 저장소 루트에서 실행합니다.
 
 ```sh
 fnm use
@@ -80,7 +79,9 @@ pnpm dev
 | `./scripts/verify.sh --profile product --stage final`         | 제품 코드와 build 최종 검증         |
 | `./scripts/verify.sh --profile integrated --stage final`      | 콘텐츠와 제품 경계의 통합 최종 검증 |
 
-E2E는 `verify.sh`와 pre-push에 포함하지 않고 CI에서 실행합니다. 브라우저는 Chrome for Testing 156.0.8078.80을 사용하며, 버전은 `e2e/browser.cjs`에서 고정합니다. 저장소의 `.cache/browsers/`에 설치하므로 다른 프로젝트의 브라우저 캐시는 건드리지 않습니다.
+글이나 번역을 수정하면 콘텐츠 검사를 실행하고, 앱 코드를 수정하면 해당 동작의 테스트를 실행합니다. 전체 빌드와 브라우저 테스트가 필요하면 GitHub의 **Actions → 전체 검증 → Run workflow**에서 브랜치를 선택해 실행합니다.
+
+브라우저 테스트는 Chrome for Testing 156.0.8078.80을 사용하며, 버전은 `e2e/browser.cjs`에서 고정합니다. 브라우저는 저장소의 `.cache/browsers/`에 설치합니다.
 
 ```sh
 corepack pnpm browser:install

@@ -8,7 +8,7 @@
 - 저장소 고유 용어: `CONTEXT.md`
 - 되돌리기 어려운 결정과 이유: `docs/adr/*.md`
 - 실제 동작: 코드, schema와 test
-- 완료 판정: `scripts/verify.sh`와 해당 validator
+- 완료 판정: 변경한 동작을 확인하는 검사
 
 `AGENTS.md`에는 routing과 작업 경계만 둔다. 동작을 설명하는 산문이 코드나 test와 충돌하면 실행 계약을 먼저 확인하고 충돌을 보고한다.
 
@@ -37,9 +37,8 @@ Profile은 작업 의미가 아니라 검증 preset이다. 편집 뒤 실제 경
 ./scripts/verify.sh --profile integrated --stage final
 ```
 
-- `quick`은 반복 중 빠른 feedback에 사용한다.
-- `final`은 완료 직전에 한 번 실행한다.
-- E2E는 로컬 검증과 pre-push에 포함하지 않고 CI에서만 실행한다.
+- 글과 번역은 콘텐츠 검사로, 앱 변경은 영향을 받는 동작의 검사로 확인한다. 관련 검사가 통과하면 마친다.
+- 빌드 확인이 필요한 변경에는 `final`을 사용한다. 브라우저 테스트까지 필요할 때는 GitHub Actions의 전체 검증을 수동으로 실행한다.
 - 모든 검증은 Git에 보이는 작업 파일을 수정하지 않아야 한다.
 - 기존 설치본으로 pnpm 검증을 실행하려고 자동 설치를 `warn`으로 바꾸면, Turbo 하위 명령에도 해당 옵션이 전달되는지 확인한다.
 
@@ -47,8 +46,8 @@ Profile은 작업 의미가 아니라 검증 preset이다. 편집 뒤 실제 경
 
 1. 가까운 지침, 관련 코드, test와 prior decision을 읽는다.
 2. 가장 작은 owner 경계에서 변경한다.
-3. Quick 검증으로 feedback을 받고 실패 원인을 바꿔 재시도한다.
-4. Final 검증과 필요한 사람 확인으로 acceptance를 닫는다.
+3. 변경 범위에 맞는 검사를 실행하고 실패 원인을 고쳐 재시도한다.
+4. 검사 결과와 필요한 사람 확인으로 acceptance를 닫는다.
 5. 실제 변경이 시작 계약에 속하는지 확인하고 completion receipt를 남긴다.
 
 입력이나 접근을 바꾼 시도는 최대 3회다. 같은 오류가 두 번 반복되면 중단하고 마지막 증거와 미완료 조건을 보고한다.
@@ -64,5 +63,5 @@ Profile은 작업 의미가 아니라 검증 preset이다. 편집 뒤 실제 경
 - 시작 계약과 선택한 검증 profile
 - 실제 변경 파일과 acceptance의 대응
 - 번역 작업의 `sourceHash`와 `anti-slop-english` 최종 검수 결과
-- 실행한 quick/final 명령과 결과
+- 실행한 검사와 결과
 - 미완료 항목, 남은 위험과 사람 확인 항목
