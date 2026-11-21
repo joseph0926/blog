@@ -141,6 +141,14 @@ export const MDX_COMPONENT_LOADERS = {
     const m = await import('@/mdx/components/url/back-button-demo');
     return m.BackButtonDemo;
   }),
+  ToolbarPlacementDemo: cached('ToolbarPlacementDemo', async () => {
+    const m = await import('@/mdx/components/review/toolbar-placement-demo');
+    return m.ToolbarPlacementDemo;
+  }),
+  IssueCategoryBars: cached('IssueCategoryBars', async () => {
+    const m = await import('@/mdx/components/review/issue-category-bars');
+    return m.IssueCategoryBars;
+  }),
 
   CodeTransformAnimation: cached('CodeTransformAnimation', async () => {
     const m =
