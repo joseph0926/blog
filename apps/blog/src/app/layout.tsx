@@ -1,4 +1,5 @@
 import '@joseph0926/ui/globals.css';
+import './studio.css';
 import { cn } from '@joseph0926/ui/lib/utils';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/next';
@@ -6,6 +7,7 @@ import type { Metadata } from 'next';
 import { Hahmlet, IBM_Plex_Mono, IBM_Plex_Sans_KR } from 'next/font/google';
 import { getLocale } from 'next-intl/server';
 import { Toaster } from 'sonner';
+import { studio } from '@/components/studio/enabled';
 import { commonOpenGraph } from '@/meta/open-graph';
 import { getRobotsByEnvironment } from '@/meta/robots';
 import ReactQueryProvider from '@/providers/react-query-provider';
@@ -77,7 +79,11 @@ export default async function RootLayout({
   const htmlLang = locale === 'en' ? 'en' : 'ko';
 
   return (
-    <html lang={htmlLang} suppressHydrationWarning>
+    <html
+      data-studio={studio || undefined}
+      lang={htmlLang}
+      suppressHydrationWarning
+    >
       <body
         className={cn(
           plexSans.variable,
@@ -92,7 +98,7 @@ export default async function RootLayout({
         </a>
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme={studio ? 'light' : 'system'}
           enableSystem
           disableTransitionOnChange
         >

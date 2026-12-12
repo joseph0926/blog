@@ -1,3 +1,5 @@
+import { Constellation } from '@/components/studio/constellation';
+import { studio } from '@/components/studio/enabled';
 import type { AppLocale } from '@/i18n/routing';
 import { formatPostLongDate } from '@/lib/post-format';
 import type { PostMeta } from '@/services/post.service';
@@ -23,6 +25,11 @@ export const POST_TITLE_ID = 'post-title';
 export const PostHeader = ({ post }: { post: PostMeta; locale: AppLocale }) => {
   return (
     <header className="pt-10 lg:pt-32">
+      {studio && (
+        <div className="studio-banner">
+          <Constellation shape="article" />
+        </div>
+      )}
       <PostReturnLink
         postSlug={post.slug}
         className="bg-muted text-foreground hover:bg-accent focus-visible:ring-ring mb-8 inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none lg:hidden"

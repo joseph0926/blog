@@ -18,6 +18,8 @@ import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PostLink } from '@/components/post/post-navigation';
+import { Constellation } from '@/components/studio/constellation';
+import { studio } from '@/components/studio/enabled';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
 import { getPostsQueryInput } from '@/lib/post-query';
@@ -264,7 +266,16 @@ export const BlogList = ({ tags }: BlogListProps) => {
     'press focus-visible:ring-ring min-h-11 rounded-[6px] px-3 text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none';
 
   return (
-    <div className="mx-auto max-w-[960px] py-6 sm:py-10">
+    <div
+      data-archive={studio || undefined}
+      className="mx-auto max-w-[960px] py-6 sm:py-10"
+    >
+      {studio && (
+        <div className="studio-banner">
+          <Constellation shape="archive" />
+          <span>{t('eyebrow')}</span>
+        </div>
+      )}
       <h1 className="text-foreground font-serif text-[1.75rem] leading-[1.25] font-[640] tracking-[-0.025em] break-keep sm:text-[2.5rem]">
         {t('headline')}
       </h1>
@@ -449,8 +460,14 @@ export const BlogList = ({ tags }: BlogListProps) => {
         <LoadingRows label={t('loading')} count={4} />
       )}
       <ul aria-busy={isFetching && !isFetchingNextPage}>
-        {posts.map((post) => (
+        {posts.map((post, index) => (
           <PostRow
+            showYear={
+              studio &&
+              (!index ||
+                new Date(posts[index - 1].createdAt).getFullYear() !==
+                  new Date(post.createdAt).getFullYear())
+            }
             key={post.id}
             post={post}
             locale={locale}
@@ -504,10 +521,12 @@ export const BlogList = ({ tags }: BlogListProps) => {
 };
 
 function PostRow({
+  showYear,
   post,
   locale,
   dateLocale,
 }: {
+  showYear: boolean;
   post: PostResponse;
   locale: AppLocale;
   dateLocale: Locale;
@@ -515,6 +534,11 @@ function PostRow({
   const t = useTranslations('blog');
   return (
     <li className="overflow-hidden">
+      {showYear && (
+        <h2 className="studio-year">
+          {new Date(post.createdAt).getFullYear()}
+        </h2>
+      )}
       <PostLink
         postSlug={post.slug}
         href={`/post/${post.slug}`}

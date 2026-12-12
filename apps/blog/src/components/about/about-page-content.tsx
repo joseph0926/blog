@@ -1,6 +1,8 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { SectionDial } from '@/components/dial/section-dial';
+import { studio } from '@/components/studio/enabled';
+import { Player } from '@/components/studio/player';
 import { INFO } from '@/constants/info';
 import type { AppLocale } from '@/i18n/routing';
 import { type Measurement, MeasureReel } from './measure-reel';
@@ -156,16 +158,31 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
   ];
 
   return (
-    <div className="mx-auto max-w-[1260px] px-4 pb-32">
+    <div
+      data-portfolio={studio || undefined}
+      className="mx-auto max-w-[1260px] px-4 pb-32"
+    >
       <section
         aria-labelledby="about-cover-title"
         className="flex flex-col justify-center pt-10 pb-4 sm:min-h-[70svh] sm:py-16"
       >
+        {studio && (
+          <>
+            <div className="press-line">
+              <span>YOUNGHOON KIM</span>
+              <span>
+                {t('meta.location')} / {t('meta.activeSince')}
+              </span>
+            </div>
+            <Player turntable />
+          </>
+        )}
         <h1
           id="about-cover-title"
           className="text-foreground font-serif text-[clamp(3rem,11vw,9rem)] leading-none font-[640] tracking-[-0.04em]"
         >
           {t('profile.name')}
+          {studio && <span aria-hidden="true">.</span>}
         </h1>
         <p className="text-muted-foreground mt-6 font-serif text-[clamp(1.5rem,3vw,2.5rem)] leading-[1.2] font-[250] tracking-[-0.02em]">
           {t('profile.role')}
@@ -191,6 +208,7 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
                     className="hover:text-accent-ink focus-visible:outline-ring inline-flex min-h-11 items-center rounded-sm text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
                   >
                     {chapter.label}
+                    {studio && <span aria-hidden="true">↓</span>}
                   </a>
                 </li>
               ))}
@@ -202,6 +220,12 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
         <SectionDial items={chapters} label={t('index.label')} />
 
         <div className="min-w-0">
+          {studio && (
+            <div className="bio-strip" aria-hidden="true">
+              EA Korea <i>✳</i> NHN <i>✳</i> TanStack Query <i>✳</i> React
+              Router
+            </div>
+          )}
           <Chapter id={chapterIds.intro} title={t('index.intro')}>
             <p className="text-foreground mt-8 max-w-[34em] text-xl leading-[1.7] break-keep">
               {t('intro')}

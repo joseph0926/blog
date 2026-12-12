@@ -1,9 +1,16 @@
 import { Button } from '@joseph0926/ui/components/button';
 import Link from 'next/link';
+import { Constellation } from '@/components/studio/constellation';
+import { studio } from '@/components/studio/enabled';
 
 export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
+      {studio && (
+        <div className="studio-lost">
+          <Constellation shape="lost" />
+        </div>
+      )}
       <div className="text-center">
         <h1 className="text-foreground mb-2 text-8xl font-bold">404</h1>
         <h2 className="text-foreground mb-4 text-2xl font-semibold">

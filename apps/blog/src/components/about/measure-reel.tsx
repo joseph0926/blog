@@ -3,6 +3,8 @@
 import { cn } from '@joseph0926/ui/lib/utils';
 import { motion } from 'motion/react';
 import { usePinnedReel, useReelViewport } from '@/components/dial/use-dial';
+import { studio } from '@/components/studio/enabled';
+import { WorkPrint } from '../studio/work-print';
 
 export type Measurement = {
   id: string;
@@ -24,7 +26,7 @@ const REEL = { space: 28, weight: { center: 640, edge: 240 } };
 /** about의 작업 기록 릴. 홈 질문 다이얼과 같은 회전 문법으로 측정 한 건씩 가운데에 온다. */
 export function MeasureReel({ id, title, items }: MeasureReelProps) {
   const hasRoom = useReelViewport();
-  const { mode, trackRef, stageRef, itemRef, centerIndex } =
+  const { mode, trackRef, stageRef, itemRef, centerIndex, scrollToIndex } =
     usePinnedReel<HTMLParagraphElement>(
       items.length,
       REEL,
@@ -58,18 +60,43 @@ export function MeasureReel({ id, title, items }: MeasureReelProps) {
       >
         <div
           ref={stageRef}
+          data-work={studio && isReel ? centerIndex : undefined}
           className={cn(
             isReel &&
               'sticky top-0 grid h-(--reel-height) grid-rows-[minmax(0,1fr)_auto] overflow-hidden pt-14 pb-8 xl:grid-cols-[minmax(0,1fr)_17rem] xl:grid-rows-1 xl:gap-10 xl:pb-0',
           )}
         >
+          {studio && isReel && (
+            <div className="work-selection">
+              {items.map((item, index) => (
+                <button
+                  key={item.id}
+                  aria-label={item.source}
+                  type="button"
+                  aria-pressed={index === centerIndex}
+                  onClick={() => scrollToIndex(index)}
+                >
+                  <b>0{index + 1}</b>
+                  <span>{item.source}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {studio && isReel && (
+            <WorkPrint key={items[centerIndex].id} id={items[centerIndex].id} />
+          )}
           <ol
             className={cn(
               isReel ? 'relative min-h-0 overflow-hidden' : 'mt-10 space-y-10',
             )}
           >
             {items.map((item, index) => (
-              <li key={item.id}>
+              <li
+                key={item.id}
+                data-current={
+                  studio && isReel ? index === centerIndex : undefined
+                }
+              >
                 <p
                   ref={itemRef(index)}
                   className={cn(

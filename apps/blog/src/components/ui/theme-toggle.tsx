@@ -10,8 +10,11 @@ import {
 import { Moon, Sun } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
+import { useState } from 'react';
+import { studio } from '@/components/studio/enabled';
 
 export const ThemeToggle = () => {
+  const [pointerChoice, setPointerChoice] = useState(false);
   const { setTheme } = useTheme();
   const t = useTranslations('nav');
 
@@ -25,6 +28,9 @@ export const ThemeToggle = () => {
     <DropdownMenu>
       <DropdownMenuTrigger asChild className="cursor-pointer">
         <Button
+          data-pointer-choice={(studio && pointerChoice) || undefined}
+          onBlur={() => setPointerChoice(false)}
+          onKeyDown={() => setPointerChoice(false)}
           variant="ghost"
           size="icon"
           className="press text-muted-foreground hover:text-foreground"
@@ -38,7 +44,10 @@ export const ThemeToggle = () => {
         {options.map((option) => (
           <DropdownMenuItem
             key={option.value}
-            onClick={() => setTheme(option.value)}
+            onClick={(event) => {
+              if (studio) setPointerChoice(event.detail > 0);
+              setTheme(option.value);
+            }}
             className="cursor-pointer"
           >
             {option.label}

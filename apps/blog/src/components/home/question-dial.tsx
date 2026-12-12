@@ -16,7 +16,9 @@ import {
   PostLink,
   rememberPostOrigin,
 } from '@/components/post/post-navigation';
+import { studio } from '@/components/studio/enabled';
 import { Link, useRouter } from '@/i18n/navigation';
+import { Player } from '../studio/player';
 import { HomeSearch } from './home-search';
 import styles from './question-dial.module.css';
 
@@ -55,6 +57,7 @@ const isPlainClick = (event: MouseEvent) =>
 /** 질문 회전과 글 제목 morph의 비율은 ADR 0006을 따른다. */
 export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
   const t = useTranslations('home');
+  const about = useTranslations('about');
   const router = useRouter();
   const hasRoom = useReelViewport();
   const {
@@ -135,6 +138,152 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
     event.preventDefault();
     scrollToIndex(index);
   };
+
+  if (studio)
+    return (
+      <section className="editions" aria-labelledby="question-dial-heading">
+        <h1 className="sr-only">{t('headlineTop')}</h1>
+        <div
+          ref={trackRef}
+          style={
+            isReel
+              ? { height: `calc(${posts.length - 1} * 50svh + 100svh)` }
+              : undefined
+          }
+        >
+          <div
+            className="edition"
+            data-stage
+            data-reel={isReel}
+            data-index={centerIndex}
+            ref={stageRef}
+          >
+            <div className="edition-bar">
+              <h2 id="question-dial-heading">{t('dialHeading')}</h2>
+              <Link href="/blog">
+                {totalCount === null
+                  ? t('browseArchive')
+                  : t('browseAll', { count: totalCount })}
+                <ArrowUpRight size={15} aria-hidden />
+              </Link>
+              <HomeSearch />
+            </div>
+            {notice && (
+              <p role={notice.kind === 'error' ? 'alert' : undefined}>
+                {notice.message}
+              </p>
+            )}
+            {current && (
+              <>
+                <div className="record-copy">
+                  <ol>
+                    {posts.map((post, i) => (
+                      <li key={post.slug} data-selected={i === centerIndex}>
+                        <p className="catalog">
+                          <b>№ 0{i + 1}</b>
+                          <span>{post.date}</span>
+                          {post.readingTime}
+                        </p>
+                        <PostLink
+                          ref={itemRef(i)}
+                          postSlug={post.slug}
+                          href={`/post/${post.slug}`}
+                          onClick={(event) => handleItemClick(event, i)}
+                          className="record-title"
+                          aria-current={
+                            isReel && i === centerIndex ? 'true' : undefined
+                          }
+                          tabIndex={
+                            isReel && i !== centerIndex ? -1 : undefined
+                          }
+                        >
+                          {post.title}
+                        </PostLink>
+                        <p className="synopsis">{post.description}</p>
+                      </li>
+                    ))}
+                  </ol>
+                  {isReel && (
+                    <PostLink
+                      postSlug={current.slug}
+                      href={`/post/${current.slug}`}
+                      onClick={handleReadClick}
+                      className="listen"
+                    >
+                      {t('readEssay')}
+                      <ArrowUpRight size={21} aria-hidden />
+                    </PostLink>
+                  )}
+                </div>
+                <aside className="record-art">
+                  <Player
+                    index={centerIndex}
+                    reel={isReel}
+                    read={() => openPost(centerIndex)}
+                  />
+                  <Link href="/about#measurements">
+                    {about('reel.label')}
+                    <ArrowUpRight size={17} aria-hidden />
+                  </Link>
+                </aside>
+                {isReel && (
+                  <nav
+                    aria-label={t('dialNavigation')}
+                    className="tracklist"
+                    onKeyDown={handleControlsKey}
+                  >
+                    <div className="transport">
+                      <button
+                        aria-label={t('previousQuestion')}
+                        aria-disabled={centerIndex === 0}
+                        onClick={() =>
+                          scrollToIndex(Math.max(centerIndex - 1, 0))
+                        }
+                      >
+                        <ArrowUp size={20} />
+                      </button>
+                      <button
+                        aria-label={t('nextQuestion')}
+                        aria-disabled={centerIndex === posts.length - 1}
+                        onClick={() =>
+                          scrollToIndex(
+                            Math.min(centerIndex + 1, posts.length - 1),
+                          )
+                        }
+                      >
+                        <ArrowDown size={20} />
+                      </button>
+                      <span
+                        role="status"
+                        aria-live="polite"
+                        className="sr-only"
+                      >
+                        {t('position', {
+                          current: announcedIndex + 1,
+                          count: posts.length,
+                        })}
+                      </span>
+                      <span aria-hidden="true">{t('scrollHint')}</span>
+                    </div>
+                    {posts.map((post, i) => (
+                      <button
+                        key={post.slug}
+                        aria-label={post.title}
+                        aria-pressed={centerIndex === i}
+                        onClick={() => scrollToIndex(i)}
+                      >
+                        <b>0{i + 1}</b>
+                        <span>{post.title}</span>
+                      </button>
+                    ))}
+                  </nav>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+    );
 
   return (
     <section

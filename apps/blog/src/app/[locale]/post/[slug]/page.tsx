@@ -14,6 +14,7 @@ import {
 } from '@/components/post/post-header';
 import { PostLink } from '@/components/post/post-navigation';
 import { extractPostToc } from '@/components/post/post-toc';
+import { studio } from '@/components/studio/enabled';
 import { type AppLocale, appLocales, isAppLocale } from '@/i18n/routing';
 import {
   getAlternates,
@@ -242,7 +243,10 @@ export default async function PostPage({
   const jsonLdPayload = JSON.stringify(jsonLd).replace(/</g, '\\u003c');
 
   return (
-    <div className="mx-auto grid w-full max-w-[1260px] grid-cols-1 px-4 lg:grid-cols-[15rem_minmax(0,44rem)] lg:gap-16">
+    <div
+      data-reader={studio || undefined}
+      className="mx-auto grid w-full max-w-[1260px] grid-cols-1 px-4 lg:grid-cols-[15rem_minmax(0,44rem)] lg:gap-16"
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

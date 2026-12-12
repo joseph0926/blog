@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { type DialPost, QuestionDial } from '@/components/home/question-dial';
+import { studio } from '@/components/studio/enabled';
 import { isAppLocale } from '@/i18n/routing';
 import {
   getAlternates,
@@ -86,7 +87,7 @@ export default async function HomePage({
 
   return (
     <>
-      <h1 className="sr-only">{t('headlineTop')}</h1>
+      {!studio && <h1 className="sr-only">{t('headlineTop')}</h1>}
       <QuestionDial
         posts={dialPosts}
         totalCount={posts === null ? null : totalCount}

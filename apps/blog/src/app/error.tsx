@@ -3,6 +3,8 @@
 import { Button } from '@joseph0926/ui/components/button';
 import Link from 'next/link';
 import { useEffect } from 'react';
+import { Constellation } from '@/components/studio/constellation';
+import { studio } from '@/components/studio/enabled';
 
 export default function Error({
   error,
@@ -18,6 +20,11 @@ export default function Error({
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
+      {studio && (
+        <div className="studio-lost">
+          <Constellation shape="lost" />
+        </div>
+      )}
       <div className="text-center">
         <h1 className="text-foreground mb-2 text-4xl font-bold">
           문제가 발생했습니다

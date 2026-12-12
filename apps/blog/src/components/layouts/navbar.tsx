@@ -11,6 +11,8 @@ import { cn } from '@joseph0926/ui/lib/utils';
 import { Menu } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { studio } from '@/components/studio/enabled';
+import { QuickSearch } from '@/components/studio/quick-search';
 import { Link, usePathname } from '@/i18n/navigation';
 import { ThemeToggle } from '../ui/theme-toggle';
 import { LocaleSwitcher } from './locale-switcher';
@@ -41,6 +43,24 @@ export const Navbar = () => {
         href="/"
         className="focus-visible:ring-ring -ml-2 inline-flex items-baseline gap-2 rounded-sm px-2 py-1 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
+        {studio && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 36 36"
+            width="32"
+            height="32"
+            fill="none"
+          >
+            <circle cx="18" cy="18" r="17" fill="currentColor" />
+            <circle cx="18" cy="18" r="7" fill="var(--mark)" />
+            <circle cx="18" cy="18" r="2" fill="var(--background)" />
+            <path
+              d="M6 18A12 12 0 0 1 18 6M18 30A12 12 0 0 0 30 18"
+              stroke="var(--background)"
+              strokeWidth="1.35"
+            />
+          </svg>
+        )}
         <span className="text-foreground font-serif text-[17px] font-semibold tracking-[-0.01em]">
           {t('brandName')}
         </span>
@@ -69,6 +89,11 @@ export const Navbar = () => {
             </Link>
           </li>
         ))}
+        {studio && (
+          <li>
+            <QuickSearch />
+          </li>
+        )}
         <li className="ml-4">
           <LocaleSwitcher />
         </li>
