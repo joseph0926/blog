@@ -3,7 +3,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { layoutReel } from '@/components/dial/layout-reel';
-import { useSectionDial } from '@/components/dial/use-dial';
+import { usePinnedReel, useSectionDial } from '@/components/dial/use-dial';
 
 const weight = { center: 640, edge: 300 };
 
@@ -90,3 +90,58 @@ test('현재 절은 제목이 96px 읽는 선을 지날 때만 바뀐다', async
     vi.unstubAllGlobals();
   }
 });
+
+test.each([
+  { input: '터치', touch: true, index: '1', span: '4' },
+  { input: '휠', touch: false, index: '2', span: '2.5' },
+])(
+  '$input 스크롤로 무대 높이 한 장을 내리면 고정 릴이 $index칸 넘어간다',
+  async ({ touch, index, span }) => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (media) =>
+        ({
+          matches: touch && media === '(pointer: coarse)',
+          addEventListener() {},
+          removeEventListener() {},
+        }) as unknown as MediaQueryList,
+    );
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(800);
+    let scrolled = 0;
+    vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrolled);
+    const container = document.createElement('div');
+    document.body.append(container);
+    const root = createRoot(container);
+    function Reel() {
+      const { trackRef, stageRef, centerIndex, trackSpan } =
+        usePinnedReel<HTMLElement>(4, { space: 0, weight });
+      return (
+        <div ref={trackRef}>
+          <div ref={stageRef}>
+            <output>{`${centerIndex} ${trackSpan}`}</output>
+          </div>
+        </div>
+      );
+    }
+    try {
+      await act(async () => root.render(<Reel />));
+      expect(container.textContent).toBe(`0 ${span}`);
+      scrolled = 800;
+      await act(async () => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      expect(container.textContent).toBe(`${index} ${span}`);
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+      vi.unstubAllGlobals();
+    }
+  },
+);
