@@ -29,5 +29,5 @@ _Avoid_: 한국어판, 기본 글
 _Avoid_: 영어판, 보조 글
 
 **번역 파이프라인 (Translation Pipeline)**:
-Codex 또는 Claude Code가 원문을 영어로 옮긴 뒤 `anti-slop-english`로 의미 보존과 자연스러운 문체를 최종 검수하는 전달 과정이다. 두 단계가 모두 끝나야 번역 동기화가 완료된다.
+Codex 또는 Claude Code가 원문을 영어로 옮긴 뒤 [공통 영어 검수 기준](docs/adr/0001-source-bound-translation-pipeline.md#영어-최종-검수)으로 의미 보존과 자연스러운 문체를 최종 검수하는 전달 과정이다. 두 단계가 모두 끝나야 번역 동기화가 완료된다.
 _Avoid_: 자동 번역, 영어 윤문
