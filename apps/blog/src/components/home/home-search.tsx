@@ -7,13 +7,14 @@ import { getPathname, useRouter } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
 import styles from './question-dial.module.css';
 
-export function HomeSearch() {
+export function HomeSearch({ modal = false }: { modal?: boolean } = {}) {
   const t = useTranslations('home');
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    if (modal) return;
     const focusSearch = (event: KeyboardEvent) => {
       const isEditing =
         event.target instanceof HTMLElement &&
@@ -31,7 +32,7 @@ export function HomeSearch() {
     };
     window.addEventListener('keydown', focusSearch);
     return () => window.removeEventListener('keydown', focusSearch);
-  }, []);
+  }, [modal]);
 
   const search = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -55,11 +56,11 @@ export function HomeSearch() {
         type="search"
         name="q"
         aria-label={t('searchLabel')}
-        aria-keyshortcuts="/"
+        aria-keyshortcuts={modal ? undefined : '/'}
         placeholder={t('searchPlaceholder')}
         autoComplete="off"
       />
-      <kbd aria-hidden="true">/</kbd>
+      {!modal && <kbd aria-hidden="true">/</kbd>}
       <button type="submit" aria-label={t('searchSubmit')}>
         <ArrowRight aria-hidden="true" size={18} />
       </button>

@@ -386,3 +386,20 @@
     transition: none;
   }
 }
+:global([data-studio]) .search {
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  flex: 0 1 20rem;
+  margin-left: auto;
+  color: var(--muted-foreground);
+}
+:global([data-studio]) .search button {
+  border-radius: 0;
+}
+@media (max-width: 650px) {
+  :global([data-studio]) .search {
+    flex: 0 0 100%;
+    order: 3;
+  }
+}
