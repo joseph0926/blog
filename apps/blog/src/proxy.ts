@@ -4,6 +4,11 @@ import createMiddleware from 'next-intl/middleware';
 import { isAppLocale, routing } from '@/i18n/routing';
 
 const handleI18nRouting = createMiddleware(routing);
+// 이전 언어의 미리 읽기 응답이 방금 선택한 언어를 덮어쓰지 않게 한다.
+const handleBackgroundRequest = createMiddleware({
+  ...routing,
+  localeCookie: false,
+});
 const localePrefixPattern = /^\/(ko|en)(\/|$)/;
 
 const getCountryCode = (request: NextRequest) => {
@@ -64,6 +69,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(redirectUrl, request.url));
   }
 
+  if (
+    request.headers.get('sec-fetch-dest') === 'empty' ||
+    request.headers.get('purpose') === 'prefetch'
+  ) {
+    return handleBackgroundRequest(request);
+  }
   return handleI18nRouting(request);
 }
 
