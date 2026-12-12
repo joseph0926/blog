@@ -18,12 +18,16 @@ export type DialMode = 'pending' | 'static' | 'reel';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 const ROOM_FOR_REEL = '(min-height: 640px)';
+const TOUCH_SCROLL = '(pointer: coarse)';
 
-const subscribeViewport = (onChange: () => void) => {
-  const query = window.matchMedia(ROOM_FOR_REEL);
+const subscribeMedia = (media: string) => (onChange: () => void) => {
+  const query = window.matchMedia(media);
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 };
+const subscribeViewport = subscribeMedia(ROOM_FOR_REEL);
+const subscribeReducedMotion = subscribeMedia(REDUCED_MOTION);
+const subscribeTouchScroll = subscribeMedia(TOUCH_SCROLL);
 
 export function useReelViewport() {
   return useSyncExternalStore(
@@ -33,17 +37,26 @@ export function useReelViewport() {
   );
 }
 
-const subscribeReducedMotion = (onChange: () => void) => {
-  const query = window.matchMedia(REDUCED_MOTION);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-};
-
 export function useDialMode(): DialMode {
   return useSyncExternalStore<DialMode>(
     subscribeReducedMotion,
     () => (window.matchMedia(REDUCED_MOTION).matches ? 'static' : 'reel'),
     () => 'pending',
+  );
+}
+
+const WHEEL_STEP = 0.5;
+const TOUCH_STEP = 1;
+
+/**
+ * 릴을 한 칸 넘기는 스크롤 거리. 무대 높이에 대한 비율이다.
+ * 터치 스크롤은 손을 뗀 뒤에도 관성으로 흐르므로, 휠과 같은 거리를 쓰면 한 번 쓸어 넘길 때 여러 칸이 지나간다.
+ */
+function useReelStep() {
+  return useSyncExternalStore(
+    subscribeTouchScroll,
+    () => (window.matchMedia(TOUCH_SCROLL).matches ? TOUCH_STEP : WHEEL_STEP),
+    () => WHEEL_STEP,
   );
 }
 
@@ -77,7 +90,9 @@ function subscribeLayout(render: () => void, remeasure: () => void) {
 
 /**
  * 화면에 고정된 무대에서 스크롤이 항목을 한 칸씩 돌리는 릴. 홈 질문 다이얼과 about 작업 기록이 쓴다.
- * 트랙은 무대 높이 + `(count - 1) × 무대 높이 / 2`이며, 무대 높이의 절반마다 한 칸 넘어간다.
+ * 한 칸은 휠에서 무대 높이의 절반, 터치에서 무대 높이 한 장이다(`useReelStep`).
+ * 트랙 높이는 무대 높이의 `trackSpan`배여야 마지막 항목까지 돈다.
+ * 지금 위치는 무대의 `data-position`에 연속 인덱스로 남기고 음반 장면이 그 값을 읽는다.
  */
 export function usePinnedReel<T extends HTMLElement>(
   count: number,
@@ -86,6 +101,7 @@ export function usePinnedReel<T extends HTMLElement>(
 ) {
   const preferredMode = useDialMode();
   const mode = enabled ? preferredMode : 'static';
+  const stepRatio = useReelStep();
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(T | null)[]>([]);
@@ -99,6 +115,7 @@ export function usePinnedReel<T extends HTMLElement>(
 
   useEffect(() => {
     const items = () => collect(itemRefs.current);
+    const stage = stageRef.current;
     if (mode !== 'reel') {
       clearReel(items());
       return;
@@ -106,17 +123,19 @@ export function usePinnedReel<T extends HTMLElement>(
 
     const measure = () => {
       const track = trackRef.current;
-      const stage = stageRef.current;
       if (!track || !stage) return;
       metrics.current = {
         top: track.getBoundingClientRect().top + window.scrollY,
-        step: Math.max(stage.offsetHeight / 2, 1),
+        step: Math.max(stage.offsetHeight * stepRatio, 1),
       };
     };
     const render = () => {
       const { top, step } = metrics.current;
-      const position = clamp((window.scrollY - top) / step, 0, count - 1);
+      const scrolled = (window.scrollY - top) / step;
+      const position = clamp(scrolled, 0, count - 1);
       layoutReel(items(), position, optionsRef.current);
+      // 마지막 항목을 지나 무대가 화면을 떠날 때도 음반이 스크롤을 따라가도록 범위를 자르지 않는다.
+      if (stage) stage.dataset.position = String(scrolled);
       setCenterIndex(Math.round(position));
     };
 
@@ -126,8 +145,9 @@ export function usePinnedReel<T extends HTMLElement>(
     return () => {
       unsubscribe();
       clearReel(items());
+      if (stage) delete stage.dataset.position;
     };
-  }, [mode, count]);
+  }, [mode, count, stepRatio]);
 
   const scrollToIndex = useCallback((index: number) => {
     const { top, step } = metrics.current;
@@ -154,6 +174,7 @@ export function usePinnedReel<T extends HTMLElement>(
     mode,
     trackRef,
     stageRef,
+    trackSpan: (count - 1) * stepRatio + 1,
     itemRef,
     getItem,
     centerIndex,

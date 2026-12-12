@@ -117,7 +117,7 @@ export function mountScene(
         still || !stage || canvas.dataset.reel !== 'true'
           ? 0
           : T.MathUtils.clamp(
-              (2 * scrollY) / stage.offsetHeight - index,
+              Number(stage.dataset.position ?? index) - index,
               -0.5,
               0.5,
             );

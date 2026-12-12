@@ -26,12 +26,19 @@ const REEL = { space: 28, weight: { center: 640, edge: 240 } };
 /** about의 작업 기록 릴. 홈 질문 다이얼과 같은 회전 문법으로 측정 한 건씩 가운데에 온다. */
 export function MeasureReel({ id, title, items }: MeasureReelProps) {
   const hasRoom = useReelViewport();
-  const { mode, trackRef, stageRef, itemRef, centerIndex, scrollToIndex } =
-    usePinnedReel<HTMLParagraphElement>(
-      items.length,
-      REEL,
-      hasRoom && items.length > 0,
-    );
+  const {
+    mode,
+    trackRef,
+    stageRef,
+    trackSpan,
+    itemRef,
+    centerIndex,
+    scrollToIndex,
+  } = usePinnedReel<HTMLParagraphElement>(
+    items.length,
+    REEL,
+    hasRoom && items.length > 0,
+  );
   const isReel = mode === 'reel';
   const headingId = `${id}-heading`;
 
@@ -54,7 +61,7 @@ export function MeasureReel({ id, title, items }: MeasureReelProps) {
         className="relative [--reel-height:75svh] sm:[--reel-height:100svh]"
         style={
           isReel
-            ? { height: `calc(${(items.length + 1) / 2} * var(--reel-height))` }
+            ? { height: `calc(${trackSpan} * var(--reel-height))` }
             : undefined
         }
       >

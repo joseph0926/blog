@@ -64,6 +64,7 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
     mode,
     trackRef,
     stageRef,
+    trackSpan,
     itemRef,
     getItem,
     centerIndex,
@@ -145,11 +146,7 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
         <h1 className="sr-only">{t('headlineTop')}</h1>
         <div
           ref={trackRef}
-          style={
-            isReel
-              ? { height: `calc(${posts.length - 1} * 50svh + 100svh)` }
-              : undefined
-          }
+          style={isReel ? { height: `calc(${trackSpan} * 100svh)` } : undefined}
         >
           <div
             className="edition"
@@ -293,11 +290,7 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
       <div
         ref={trackRef}
         className="relative"
-        style={
-          isReel
-            ? { height: `calc(${posts.length - 1} * 50svh + 100svh)` }
-            : undefined
-        }
+        style={isReel ? { height: `calc(${trackSpan} * 100svh)` } : undefined}
       >
         <div
           ref={stageRef}
