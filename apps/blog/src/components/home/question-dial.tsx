@@ -151,6 +151,7 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
           <div
             className="edition"
             data-stage
+            data-count={posts.length}
             data-reel={isReel}
             data-index={centerIndex}
             ref={stageRef}

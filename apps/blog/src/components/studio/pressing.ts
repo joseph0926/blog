@@ -218,49 +218,49 @@ function face(map: T.Texture, r: number, z: number) {
   return mesh;
 }
 
-export function pressing(player: boolean) {
-  const root = new T.Group(),
-    vinyl = new T.Group(),
-    cover = new T.Group(),
-    arm = new T.Group();
-  root.add(vinyl, cover, arm);
-  const labels = inks.map((_, i) => label(i));
-  const jackets = player ? [] : inks.map((_, i) => jacket(i));
+export function pressRecords(player: boolean, count: number) {
   const surface = grooves();
-  const sticker = face(labels[0], 0.658, 0.068);
-  vinyl.add(sticker, face(surface, 2.01, 0.063));
-  disc(vinyl, '#16151b', 0, 0, 0, 2.03, 0.12);
-  const printMaterial = new T.MeshBasicMaterial({ map: jackets[0] ?? null });
-  if (!player) {
-    const sleeve = box(cover, paper, 0, 0, 0, 4.23, 4.23, 0.105, 0.018);
-    const print = new T.Mesh(new T.PlaneGeometry(4.22, 4.22), printMaterial);
-    print.position.z = 0.054;
-    cover.add(print);
-    sleeve.material.color.set(inks[0]);
-    cover.position.set(-1.07, 0, 0.36);
-    vinyl.position.set(0.97, 0, 0);
-  } else {
-    buildPlayer(root, arm);
-    vinyl.position.set(-0.64, 0.08, 0.59);
-  }
+  const textures = [surface];
+  const records = inks.slice(0, player ? 1 : count).map((color, index) => {
+    const root = new T.Group(),
+      vinyl = new T.Group(),
+      cover = new T.Group(),
+      arm = new T.Group();
+    root.add(vinyl, cover, arm);
+    const sticker = label(index);
+    textures.push(sticker);
+    vinyl.add(face(sticker, 0.658, 0.068), face(surface, 2.01, 0.063));
+    disc(vinyl, '#16151b', 0, 0, 0, 2.03, 0.12);
+    if (player) {
+      buildPlayer(root, arm);
+      vinyl.position.set(-0.64, 0.08, 0.59);
+    } else {
+      box(cover, color, 0, 0, 0, 4.23, 4.23, 0.105, 0.018);
+      const artwork = jacket(index);
+      textures.push(artwork);
+      const print = new T.Mesh(
+        new T.PlaneGeometry(4.22, 4.22),
+        new T.MeshBasicMaterial({ map: artwork }),
+      );
+      print.position.z = 0.054;
+      cover.add(print);
+      cover.position.set(-1.07, 0, 0.36);
+      vinyl.position.set(0.98, 0, 0);
+    }
+    return { root, vinyl, cover, arm };
+  });
   return {
-    root,
-    vinyl,
-    cover,
-    arm,
-    change(index: number) {
-      sticker.material.map = labels[index];
-      if (!player) printMaterial.map = jackets[index];
-    },
+    records,
     dispose() {
-      root.traverse((obj) => {
-        if (obj instanceof T.Mesh) {
-          obj.geometry.dispose();
-          obj.material.dispose();
-        }
-      });
-      for (const texture of [...labels, ...jackets, surface]) texture.dispose();
-      printMaterial.dispose();
+      for (const { root } of records) {
+        root.traverse((obj) => {
+          if (obj instanceof T.Mesh) {
+            obj.geometry.dispose();
+            obj.material.dispose();
+          }
+        });
+      }
+      for (const texture of textures) texture.dispose();
     },
   };
 }

@@ -1,5 +1,6 @@
 import * as T from 'three';
-import { pressing } from './pressing';
+import { pressRecords } from './pressing';
+import { createRecordMotion } from './record-motion';
 
 export type Destination = 'article' | 'work';
 export function mountScene(
@@ -21,14 +22,18 @@ export function mountScene(
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-4, 4, 3, -3, 0.1, 80);
   camera.position.z = 18;
-  const model = pressing(player);
-  const { root, vinyl, arm, cover } = model;
+  const stage = canvas.closest<HTMLElement>('[data-stage]');
+  const { records, dispose } = pressRecords(
+    player,
+    Number(stage?.dataset.count ?? 1),
+  );
+  for (const record of records) scene.add(record.root);
   const light = new T.DirectionalLight('#fff6e6', 2.35);
   light.position.set(-4, 7, 9);
   light.castShadow = player;
   light.shadow.mapSize.set(1024, 1024);
   light.shadow.normalBias = 0.015;
-  scene.add(root, light, new T.HemisphereLight('#fffdf0', '#d3b8aa', 1.65));
+  scene.add(light, new T.HemisphereLight('#fffdf0', '#d3b8aa', 1.65));
   const ray = new T.Raycaster(),
     pointer = new T.Vector2();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -40,7 +45,6 @@ export function mountScene(
   let active: Destination | null = null,
     down: number | null = null,
     grabbed = false;
-  const stage = canvas.closest<HTMLElement>('[data-stage]');
   function request() {
     if (visible && !frame) frame = requestAnimationFrame(draw);
   }
@@ -66,14 +70,17 @@ export function mountScene(
       frame = 0;
     }
   });
-  let previousIndex = -1;
-  let displayed = -1;
-  let started = -1000;
-  let direction = 1;
+  const motion = createRecordMotion();
   function draw(now: number) {
     frame = 0;
     const still = reduced.matches;
-    if (!still && now - prev < 24) {
+    const index = Number(canvas.dataset.index ?? 0);
+    const scroll =
+      still || canvas.dataset.reel !== 'true'
+        ? index
+        : Number(stage?.dataset.position ?? index);
+    const position = T.MathUtils.clamp(scroll, 0, records.length - 1);
+    if (!still && !motion.isMoving(position, index) && now - prev < 24) {
       request();
       return;
     }
@@ -83,6 +90,7 @@ export function mountScene(
     const x = still ? 0 : pointer.x,
       y = still ? 0 : pointer.y;
     if (player) {
+      const { root, arm, vinyl } = records[0];
       const playing = canvas.dataset.playing === 'true';
       const exit = still
         ? 0
@@ -98,50 +106,32 @@ export function mountScene(
         0.16 - exit * 0.64,
       );
       root.scale.setScalar(1 + exit * 0.18);
+      vinyl.rotation.z = spin;
     } else {
-      const index = Number(canvas.dataset.index ?? 0);
-      // 스크롤 도중 멈춰도 재킷 옆면에 머물지 않게 한 번 시작한 회전은 마친다.
-      if (previousIndex !== index) {
-        if (previousIndex >= 0) {
-          direction = Math.sign(index - previousIndex);
-          started = now;
-        }
-        previousIndex = index;
+      const center = motion.update(position, index, now, dt, still);
+      const exit = T.MathUtils.clamp(scroll - position, -0.5, 0.5);
+      phase += ((active === 'work' ? 1 : 0) - phase) * ease;
+      for (const [i, { root, vinyl, cover }] of records.entries()) {
+        const distance = center - i;
+        const fold = Math.abs(distance);
+        root.visible = fold < 1;
+        if (!root.visible) continue;
+        const front = 1 - fold;
+        vinyl.position.x = 0.98 + phase * 0.36 * front - fold * 0.7;
+        vinyl.rotation.z = still ? 0 : -now * 0.00045 - (distance + exit) * 3.8;
+        cover.position.z = 0.36 + (active === 'article' ? 0.18 * front : 0);
+        root.rotation.set(
+          (-0.14 + y * 0.13) * front - distance * 1.48,
+          (-0.29 + x * 0.21 - exit * 0.45) * front,
+          (-0.115 + exit * 0.17) * front,
+        );
+        // 멀어진 음반은 다음 표지 뒤로 접어 넣어 화면 가장자리에서 잘리지 않게 한다.
+        const radius = 1.9 - T.MathUtils.smoothstep(fold, 0.66, 1);
+        root.position.y = radius * Math.sin((distance * Math.PI) / 2);
+        root.position.z = -3 * fold;
+        root.scale.setScalar(1 - fold * 0.49);
       }
-      const time = still ? 1 : Math.min(1, (now - started) / 480);
-      if ((time >= 0.5 || displayed < 0) && displayed !== index) {
-        model.change(index);
-        displayed = index;
-      }
-      const offset =
-        still || !stage || canvas.dataset.reel !== 'true'
-          ? 0
-          : T.MathUtils.clamp(
-              Number(stage.dataset.position ?? index) - index,
-              -0.5,
-              0.5,
-            );
-      const fold = Math.sin(time * Math.PI) ** 2;
-      const sign = time < 0.5 ? direction : -direction;
-      const target = active === 'work' ? 1 : 0;
-      phase += (target - phase) * ease;
-      vinyl.position.x =
-        0.98 + phase * 0.36 - fold * 1.95 - Math.abs(offset) * 0.7;
-      cover.position.z = 0.36 + (active === 'article' ? 0.18 : 0);
-      root.rotation.set(
-        -0.14 + y * 0.13 + fold * 0.25,
-        T.MathUtils.lerp(
-          -0.29 + x * 0.21 - offset * 0.45,
-          (-sign * Math.PI) / 2,
-          fold,
-        ),
-        -0.115 + fold * 0.32 * sign + offset * 0.17,
-      );
-      root.position.x = fold * 0.88;
-      root.scale.setScalar(1 - 0.12 * fold);
-      spin = still ? 0 : -now * 0.00045 - offset * 3.8;
     }
-    vinyl.rotation.z = spin;
     renderer.render(scene, camera);
     if (!canvas.dataset.ready) canvas.dataset.ready = 'true';
     if (
@@ -165,6 +155,8 @@ export function mountScene(
       1 - ((e.clientY - rect.top) * 2) / rect.height,
     );
     ray.setFromCamera(pointer, camera);
+    const { root, cover, vinyl } = records[Number(canvas.dataset.index ?? 0)];
+    if (!root.visible) return null;
     let node: T.Object3D | null = ray.intersectObject(root)[0]?.object ?? null;
     while (node) {
       if (node === cover) return 'article';
@@ -241,7 +233,7 @@ export function mountScene(
     canvas.removeEventListener('pointercancel', clear);
     canvas.removeEventListener('pointerup', finish);
     reduced.removeEventListener('change', request);
-    model.dispose();
+    dispose();
     light.shadow.dispose();
     renderer.dispose();
   };
