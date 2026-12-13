@@ -1,13 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="none"/>
-  <defs>
-    <filter id="faviconShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.1"/>
-    </filter>
-  </defs>
-  <circle cx="32" cy="32" r="28" fill="#ffffff" filter="url(#faviconShadow)"/>
-  <text x="32" y="35" font-family="'Dancing Script', cursive" font-size="22" font-weight="600"
-        text-anchor="middle" dominant-baseline="middle" fill="#222">
-    KYH
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 80 80">
+  <title>KYH</title>
+  <circle cx="40" cy="40" r="39" fill="#100f0e" stroke="#f6f3ea" stroke-width="2"/>
+  <path d="M18 20a30 30 0 0 1 44 0M18 60a30 30 0 0 0 44 0" fill="none" stroke="#f6f3ea" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="#f6f3ea">
+    <path d="M7 27h8v10l6-7 4 7-4 4 14 14H24l-9-10v10H7Z"/>
+    <path d="M23 27h8q0 6 9 14 9-8 9-14h8q0 7-5 12l-7.5 8v8h-9v-8L28 39q-5-5-5-12Z"/>
+    <path d="M49 46l9-10v2h7V27h8v28h-8V45h-7v10h-9Z"/>
+  </g>
+  <circle cx="40" cy="27" r="8" fill="#f64a1a"/>
+  <circle cx="40" cy="27" r="1.8" fill="#100f0e"/>
 </svg>
