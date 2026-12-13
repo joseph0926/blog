@@ -41,7 +41,7 @@ const prSources = [
 const chapterIds = {
   intro: 'about-intro',
   measurements: 'measurements',
-  focus: 'about-focus',
+  project: 'about-focus',
   career: 'about-career',
   openSource: 'about-open-source',
   stack: 'about-stack',
@@ -97,13 +97,6 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
     { label: t('profileFacts.stack'), value: t('profileFacts.stackValue') },
   ];
 
-  const focusItems = [
-    t('focus.items.developerExperience'),
-    t('focus.items.reliableInterfaces'),
-    t('focus.items.runtimeBehavior'),
-    t('focus.items.openSource'),
-  ];
-
   const career = careerIds.map((id) => ({
     id,
     period: t(`experience.items.${id}.period`),
@@ -150,7 +143,7 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
   const chapters = [
     { id: chapterIds.intro, label: t('index.intro') },
     { id: chapterIds.measurements, label: t('reel.label') },
-    { id: chapterIds.focus, label: t('focus.heading') },
+    { id: chapterIds.project, label: t('project.heading') },
     { id: chapterIds.career, label: t('experience.title') },
     { id: chapterIds.openSource, label: t('openSource.heading') },
     { id: chapterIds.stack, label: t('stack.heading') },
@@ -196,6 +189,7 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
               .filter(({ id }) =>
                 [
                   chapterIds.measurements,
+                  chapterIds.project,
                   chapterIds.career,
                   chapterIds.openSource,
                   chapterIds.connect,
@@ -227,24 +221,10 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
             </div>
           )}
           <Chapter id={chapterIds.intro} title={t('index.intro')}>
-            <p className="text-foreground mt-8 max-w-[34em] text-xl leading-[1.7] break-keep">
-              {t('intro')}
-            </p>
-          </Chapter>
-
-          <MeasureReel
-            id={chapterIds.measurements}
-            title={t('reel.label')}
-            items={measurements}
-          />
-
-          <Chapter id={chapterIds.focus} title={t('focus.heading')}>
             <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_15rem]">
-              <ul className="text-foreground space-y-4 text-[17px] leading-[1.7]">
-                {focusItems.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              <p className="text-foreground max-w-[34em] text-xl leading-[1.7] break-keep">
+                {t('intro')}
+              </p>
               <dl className="grid content-start gap-4">
                 {profileFacts.map((fact) => (
                   <div key={fact.label}>
@@ -257,6 +237,34 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
                   </div>
                 ))}
               </dl>
+            </div>
+          </Chapter>
+
+          <MeasureReel
+            id={chapterIds.measurements}
+            title={t('reel.label')}
+            items={measurements}
+          />
+
+          <Chapter id={chapterIds.project} title={t('project.heading')}>
+            <div className="text-foreground mt-8 max-w-[38em] space-y-4 text-[17px] leading-[1.75] break-keep">
+              <p>{t('project.intro')}</p>
+              <p>{t('project.click')}</p>
+              <p>{t('project.preview')}</p>
+            </div>
+            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <a
+                href="https://github.com/joseph0926/lastframe"
+                className="hover:text-accent-ink focus-visible:outline-ring rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+              >
+                {t('project.code')}
+              </a>
+              <a
+                href="https://github.com/joseph0926/lastframe/blob/main/bench/stillfold-revisit/README.md"
+                className="hover:text-accent-ink focus-visible:outline-ring rounded-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
+              >
+                {t('project.results')}
+              </a>
             </div>
           </Chapter>
 
@@ -325,9 +333,6 @@ export async function AboutPageContent({ locale }: { locale: AppLocale }) {
           </Chapter>
 
           <Chapter id={chapterIds.stack} title={t('stack.heading')}>
-            <p className="text-foreground/85 mt-6 max-w-[38em] text-[17px] leading-[1.75] break-keep">
-              {t('stack.line')}
-            </p>
             <dl className="mt-8 grid gap-x-10 gap-y-4 sm:grid-cols-2">
               {stackGroups.map((group) => (
                 <div key={group.label}>

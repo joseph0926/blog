@@ -99,8 +99,8 @@
   },
   "about": {
     "metaTitle": "About",
-    "metaDescription": "Younghoon Kim, a frontend engineer who built an AI-assisted verification tool at EA and improved booking recovery and list performance at TicketLink, with 12 PRs merged into React Router, TanStack Query, and other open-source projects.",
-    "intro": "I've worked as a frontend engineer at EA, NHN, and Pandora TV since July 2023. At EA, I built a tool that drafts verification checks with AI and lets operators review the evidence and make the final decisions. At TicketLink, I helped users check booking results after an interrupted session and improved list performance on older iPhones. I've contributed 12 merged PRs to React Router, TanStack Query, and other open-source projects.",
+    "metaDescription": "Younghoon Kim, frontend engineer. My work on FC Online and TicketLink, experiments with Lastframe, and contributions to open source.",
+    "intro": "Even a small change to a past FC Online event meant the operations team had to track down design and test documents by hand. I built a tool that takes a description of the changes and uses AI to suggest what to check again, along with the relevant documents.",
     "profile": {
       "name": "Younghoon Kim",
       "role": "Frontend Engineer"
@@ -112,14 +112,13 @@
       "stack": "Primary stack",
       "stackValue": "React, TypeScript, Next.js"
     },
-    "focus": {
-      "heading": "What I care about",
-      "items": {
-        "developerExperience": "Screens where operators review AI-generated verification checks alongside supporting evidence",
-        "reliableInterfaces": "Checking the result of a booking request interrupted during payment",
-        "runtimeBehavior": "List performance on older iPhones and syncing server state when users return to a WebView",
-        "openSource": "Open-source contributions that start with a reproduced bug and a test"
-      }
+    "project": {
+      "heading": "Lastframe",
+      "intro": "I built a library that shows a saved view of a web app while it starts up again. When I tried it in Stillfold, a photo app, I measured how soon I could see a photo and how soon I could open it.",
+      "click": "On a Mac, the median time to see the first three photos fell from 3.23 seconds to 0.46 seconds over seven runs per configuration. But when I clicked the first photo 2.5 seconds after launch, it opened in all three trials with Lastframe off and none of the three with it on.",
+      "preview": "I also had to decide which view to save. If I hid the window while browsing Favorites, the next launch briefly showed Favorites before switching to the full gallery. I added a way for the app to save a preview only when it matches the view that will open next. I tested 18 ways of hiding the window and changing the view, five times each. The wrong preview appeared in all 90 trials before the fix and none afterward.",
+      "code": "View code on GitHub",
+      "results": "Stillfold experiment and results"
     },
     "experience": {
       "title": "Career",
@@ -128,16 +127,16 @@
           "company": "EA Korea",
           "role": "FC Online operations tool, contractor",
           "period": "2025.03 - Present",
-          "highlight1": "Developed the FC Online operations tool and built an AI tool that helps operators verify events, plus a tool that automates test account setup for QA.",
-          "highlight2": "When an operator enters a previous event and the changed conditions, the LLM searches related documents through a Node.js server, reads the ones it picks, and proposes changes to verification checks, test steps, and expected results with supporting evidence. Operators compare each proposal with the existing check in a React screen and accept, edit, or exclude it. Proposals with no evidence, or with fewer pieces of evidence than the threshold, are flagged for review, and operators judge whether the evidence supports them. I tested the tool on a development server with past event changes before rollout, then analyzed operators' add and exclude records to fix omissions and unnecessary proposals.",
-          "highlight3": "To verify event conditions and progress states, QA had to set up test accounts for each state by hand or ask server developers to prepare them. I built a flow where QA enters only the test environment and target account state, and the Node.js server calls the required APIs in a fixed order to prepare the account. QA can now start verification without waiting for server developers."
+          "highlight1": "I’m moving FC Online features to a new app while continuing to develop the existing operations tool. To spot changes that only made it into one app, I built a tool that compares the two and reports whether each feature has a screen and an API connection.",
+          "highlight2": "Adding a server method sometimes forced me to update the frontend immediately, even when no screen used it. I set up local and CI checks to fail when a field in use disappears or changes type. Additions that don’t affect existing screens go on a follow-up list.",
+          "highlight3": "The operations team can check AI suggestions against the source documents and edit or reject them. I also automated test account setup for QA. If a step fails, the tool checks what the server has already applied so QA can retry."
         },
         "nhn": {
           "company": "NHN Injeinc",
           "role": "TicketLink, full-time",
           "period": "2024.05 - 2025.03",
-          "highlight1": "Built web frontend features for TicketLink and improved its performance on mobile.",
-          "highlight2": "If the screen dropped or the browser closed during payment, users had trouble checking the result of their booking request and contacted support. I first saved the booking request ID and a timestamp in localStorage. When users came back with a valid ID, the screen fetched the request status from the server and showed whether the booking went through and what to do next. Later, I linked booking request IDs to accounts so that after signing in, even on another device, users could look up their account's existing booking requests. Operators reported that related inquiries had dropped.",
+          "highlight1": "At TicketLink, customers who lost their browser session during payment couldn’t tell whether their booking had gone through. I saved the request ID and timestamp in localStorage. When they returned in the same browser, the page used a valid ID to fetch and display the result.",
+          "highlight2": "That left customers on other devices without a request ID. I proposed storing it on the server, and a backend engineer linked it to the customer’s account. I verified that the result followed the account across devices and browsers and that switching accounts in the same browser hid the previous account’s result. The operations team reported fewer inquiries about interrupted bookings.",
           "highlight3": "Reproduced a browser crash during long list scrolls on an older test iPhone. I introduced TanStack Virtual to keep only visible products and a small surrounding range in the DOM. The crash no longer reproduced on the same device with the same procedure, and an operator passed along confirmation from the original reporter."
         },
         "pandora": {
@@ -170,7 +169,6 @@
     },
     "stack": {
       "heading": "Tools I use now",
-      "line": "I use React, TypeScript, and Next.js, with TanStack Query, React Router, and Zustand for state and routing. My build and test tools are Vite, Vitest, Playwright, and ESLint. For backend work, I use Node, Fastify, Prisma, and tRPC.",
       "groups": {
         "core": "Core",
         "state": "State/routing",
@@ -221,7 +219,7 @@
       "label": "Contents",
       "intro": "Introduction"
     },
-    "coverIntro": "I build products with React and TypeScript, contribute fixes upstream, and write about the problems I work through.",
+    "coverIntro": "I build tools for the FC Online operations team at EA Korea. I write about the problems I run into and how I work through them.",
     "quickNavigation": "Explore my work"
   },
   "meta": {
