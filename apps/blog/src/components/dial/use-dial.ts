@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type CSSProperties,
   useCallback,
   useEffect,
   useRef,
@@ -47,6 +48,17 @@ export function useDialMode(): DialMode {
 
 const WHEEL_STEP = 0.5;
 const TOUCH_STEP = 1;
+
+const reelSpan = (count: number, step: number) =>
+  1 + Math.max(0, count - 1) * step;
+
+// 홈은 스크립트를 받기 전에도 입력 장치에 맞는 스크롤 길이를 확보한다.
+export function reelTrackStyle(count: number) {
+  return {
+    '--wheel-span': reelSpan(count, WHEEL_STEP),
+    '--touch-span': reelSpan(count, TOUCH_STEP),
+  } as CSSProperties;
+}
 
 /**
  * 릴을 한 칸 넘기는 스크롤 거리. 무대 높이에 대한 비율이다.
@@ -174,7 +186,7 @@ export function usePinnedReel<T extends HTMLElement>(
     mode,
     trackRef,
     stageRef,
-    trackSpan: (count - 1) * stepRatio + 1,
+    trackSpan: reelSpan(count, stepRatio),
     itemRef,
     getItem,
     centerIndex,

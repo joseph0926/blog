@@ -1,8 +1,10 @@
 'use client';
 import { Pause, Play } from 'lucide-react';
+import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
+import cover from '../../../public/studio.webp';
 import { useDialMode } from '../dial/use-dial';
 import type { Destination } from './scene';
 
@@ -60,6 +62,15 @@ export function Player({
         data-index={index}
         data-reel={reel}
       />
+      {!turntable && (
+        <Image
+          src={cover}
+          alt=""
+          fill
+          sizes="(max-width: 1023px) 92vw, (max-width: 1440px) 48vw, 690px"
+          preload
+        />
+      )}
       {turntable && ready ? (
         <button type="button" onClick={() => pause(playing)}>
           {playing ? (

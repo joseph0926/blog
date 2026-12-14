@@ -11,7 +11,11 @@ import {
   useState,
 } from 'react';
 import { startTitleMorph } from '@/components/dial/title-morph';
-import { usePinnedReel, useReelViewport } from '@/components/dial/use-dial';
+import {
+  reelTrackStyle,
+  usePinnedReel,
+  useReelViewport,
+} from '@/components/dial/use-dial';
 import {
   PostLink,
   rememberPostOrigin,
@@ -146,13 +150,13 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
         <h1 className="sr-only">{t('headlineTop')}</h1>
         <div
           ref={trackRef}
-          style={isReel ? { height: `calc(${trackSpan} * 100svh)` } : undefined}
+          className="edition-track"
+          style={reelTrackStyle(posts.length)}
         >
           <div
             className="edition"
             data-stage
             data-count={posts.length}
-            data-reel={isReel}
             data-index={centerIndex}
             ref={stageRef}
           >
@@ -201,17 +205,15 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
                       </li>
                     ))}
                   </ol>
-                  {isReel && (
-                    <PostLink
-                      postSlug={current.slug}
-                      href={`/post/${current.slug}`}
-                      onClick={handleReadClick}
-                      className="listen"
-                    >
-                      {t('readEssay')}
-                      <ArrowUpRight size={21} aria-hidden />
-                    </PostLink>
-                  )}
+                  <PostLink
+                    postSlug={current.slug}
+                    href={`/post/${current.slug}`}
+                    onClick={handleReadClick}
+                    className="listen"
+                  >
+                    {t('readEssay')}
+                    <ArrowUpRight size={21} aria-hidden />
+                  </PostLink>
                 </div>
                 <aside className="record-art">
                   <Player
@@ -224,58 +226,53 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
                     <ArrowUpRight size={17} aria-hidden />
                   </Link>
                 </aside>
-                {isReel && (
-                  <nav
-                    aria-label={t('dialNavigation')}
-                    className="tracklist"
-                    onKeyDown={handleControlsKey}
-                  >
-                    <div className="transport">
-                      <button
-                        aria-label={t('previousQuestion')}
-                        aria-disabled={centerIndex === 0}
-                        onClick={() =>
-                          scrollToIndex(Math.max(centerIndex - 1, 0))
-                        }
-                      >
-                        <ArrowUp size={20} />
-                      </button>
-                      <button
-                        aria-label={t('nextQuestion')}
-                        aria-disabled={centerIndex === posts.length - 1}
-                        onClick={() =>
-                          scrollToIndex(
-                            Math.min(centerIndex + 1, posts.length - 1),
-                          )
-                        }
-                      >
-                        <ArrowDown size={20} />
-                      </button>
-                      <span
-                        role="status"
-                        aria-live="polite"
-                        className="sr-only"
-                      >
-                        {t('position', {
-                          current: announcedIndex + 1,
-                          count: posts.length,
-                        })}
-                      </span>
-                      <span aria-hidden="true">{t('scrollHint')}</span>
-                    </div>
-                    {posts.map((post, i) => (
-                      <button
-                        key={post.slug}
-                        aria-label={post.title}
-                        aria-pressed={centerIndex === i}
-                        onClick={() => scrollToIndex(i)}
-                      >
-                        <b>0{i + 1}</b>
-                        <span>{post.title}</span>
-                      </button>
-                    ))}
-                  </nav>
-                )}
+                <nav
+                  inert={!isReel}
+                  aria-label={t('dialNavigation')}
+                  className="tracklist"
+                  onKeyDown={handleControlsKey}
+                >
+                  <div className="transport">
+                    <button
+                      aria-label={t('previousQuestion')}
+                      aria-disabled={centerIndex === 0}
+                      onClick={() =>
+                        scrollToIndex(Math.max(centerIndex - 1, 0))
+                      }
+                    >
+                      <ArrowUp size={20} />
+                    </button>
+                    <button
+                      aria-label={t('nextQuestion')}
+                      aria-disabled={centerIndex === posts.length - 1}
+                      onClick={() =>
+                        scrollToIndex(
+                          Math.min(centerIndex + 1, posts.length - 1),
+                        )
+                      }
+                    >
+                      <ArrowDown size={20} />
+                    </button>
+                    <span role="status" aria-live="polite" className="sr-only">
+                      {t('position', {
+                        current: announcedIndex + 1,
+                        count: posts.length,
+                      })}
+                    </span>
+                    <span aria-hidden="true">{t('scrollHint')}</span>
+                  </div>
+                  {posts.map((post, i) => (
+                    <button
+                      key={post.slug}
+                      aria-label={post.title}
+                      aria-pressed={centerIndex === i}
+                      onClick={() => scrollToIndex(i)}
+                    >
+                      <b>0{i + 1}</b>
+                      <span>{post.title}</span>
+                    </button>
+                  ))}
+                </nav>
               </>
             )}
           </div>

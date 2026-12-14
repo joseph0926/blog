@@ -2,9 +2,19 @@
   margin-top: -3.5rem;
   overflow-anchor: none;
 }
+.edition-track {
+  height: calc(var(--wheel-span) * 100svh);
+}
+@media (pointer: coarse) {
+  .edition-track {
+    height: calc(var(--touch-span) * 100svh);
+  }
+}
 .edition {
   display: grid;
-  position: relative;
+  position: sticky;
+  top: 0;
+  height: 100svh;
   grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   margin: auto;
@@ -28,11 +38,6 @@
 }
 .edition[data-index='5'] {
   --press: #2baf8d;
-}
-.edition[data-reel='true'] {
-  position: sticky;
-  top: 0;
-  height: 100svh;
 }
 .edition-bar,
 .tracklist {
@@ -67,7 +72,7 @@
   min-width: 0;
   padding-block: 1rem 2.5rem;
 }
-.edition[data-reel='true'] li[data-selected='false'] {
+.record-copy li[data-selected='false'] {
   display: none;
 }
 .catalog {
@@ -154,6 +159,7 @@
   min-height: 0;
 }
 .sleeve canvas,
+.sleeve img,
 .deck canvas {
   position: absolute;
   inset: 0;
@@ -161,8 +167,12 @@
   width: 100%;
   filter: drop-shadow(0 1.45rem 1rem #1c110031) drop-shadow(0 3px 2px #13090116);
 }
-.sleeve canvas:not([data-ready]) {
-  background: url('/studio.webp') center/contain no-repeat;
+.sleeve img {
+  object-fit: contain;
+  pointer-events: none;
+}
+.sleeve canvas[data-ready] + img {
+  display: none;
 }
 .deck canvas:not([data-ready]) {
   background: url('/turntable.webp') center/contain no-repeat;
@@ -246,33 +256,6 @@
   grid-column: 1/-1;
   font-size: 0.75rem;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .edition[data-reel='true'] li:not(:first-child)[data-selected='true'] {
-    animation: ink-pass 0.42s cubic-bezier(0.2, 0.75, 0.23, 1);
-  }
-  @keyframes ink-pass {
-    from {
-      transform: translateY(1.25rem);
-      clip-path: inset(0 0 95%);
-    }
-    to {
-      transform: none;
-      clip-path: inset(0);
-    }
-  }
-}
-.edition[data-reel='false'] .record-art {
-  align-self: start;
-  height: min(65svh, 44rem);
-}
-.edition[data-reel='false'] .record-copy {
-  align-self: start;
-}
-.edition[data-reel='false'] li + li {
-  margin-top: 4rem;
-  border-top: 1px solid var(--rule);
-  padding-top: 2rem;
-}
 @media (max-width: 1023px) {
   .edition {
     display: flex;
@@ -321,14 +304,6 @@
   .transport {
     padding-right: 0.8rem;
   }
-  .edition[data-reel='false'] .record-art {
-    order: 1;
-    width: 100%;
-    flex-basis: 24rem;
-  }
-  .edition[data-reel='false'] .record-copy {
-    order: 2;
-  }
 }
 @media (max-width: 650px) {
   .edition-bar {
@@ -357,7 +332,7 @@
     max-width: 100%;
     line-height: 1.55;
   }
-  .edition[data-reel='true'] .record-copy {
+  .record-copy {
     position: static;
   }
   .listen {
@@ -379,29 +354,63 @@
   .tracklist > button b {
     font-size: 0.8rem;
   }
-  .sleeve canvas {
+  .sleeve canvas,
+  .sleeve img {
     filter: drop-shadow(0 10px 8px #1c110032);
   }
 }
 @media (max-height: 745px) and (min-height: 640px) {
-  .edition[data-reel='true'] .synopsis {
-    display: none;
-  }
   .edition-bar {
     padding-block: 0.25rem 0.75rem;
   }
   .record-title {
     font-size: clamp(1.25rem, 4.3vw, 2.35rem);
   }
-  .edition[data-reel='true'] .record-copy {
-    padding-block: 0.6rem;
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .synopsis {
+      display: none;
+    }
+    .record-copy {
+      padding-block: 0.6rem;
+    }
   }
 }
-@media (max-width: 650px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
-  .edition[data-reel='false'] .record-copy {
-    order: 0;
+/* 스크립트 실행 전에도 useReelViewport와 useDialMode가 고를 화면을 표시한다. */
+@media (height < 640px), (prefers-reduced-motion: reduce), (scripting: none) {
+  .edition-track {
+    height: auto;
   }
-  .edition[data-reel='false'] .record-art {
-    order: 2;
+  .edition {
+    position: relative;
+    height: auto;
+  }
+  .listen,
+  .tracklist {
+    display: none;
+  }
+  .record-art {
+    align-self: start;
+    height: min(65svh, 44rem);
+  }
+  .record-copy {
+    align-self: start;
+  }
+  .record-copy li[data-selected='false'] {
+    display: list-item;
+  }
+  .record-copy li + li {
+    margin-top: 4rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 2rem;
+  }
+  @media (max-width: 1023px) {
+    .record-art {
+      order: 1;
+      width: 100%;
+      flex-basis: 24rem;
+    }
+    .record-copy {
+      order: 2;
+    }
   }
 }
