@@ -6,6 +6,67 @@ test.describe('음반으로 글과 작업 탐색', () => {
     '이전 디자인을 선택한 경우에만 건너뛴다.',
   );
 
+  test('스크립트가 늦어도 첫 글과 음반이 같은 자리에 보인다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const scripts = Promise.withResolvers<void>();
+    await page.route('**/*', async (route) => {
+      if (route.request().resourceType() === 'script') await scripts.promise;
+      await route.continue();
+    });
+
+    const titles = page.locator('.record-title:visible');
+    const sleeve = page.locator('.sleeve');
+    const positions = async () => [
+      await titles.first().boundingBox(),
+      await sleeve.boundingBox(),
+      await page.locator('.tracklist').boundingBox(),
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ];
+    let initial;
+    try {
+      await page.goto('/en', { waitUntil: 'commit' });
+      await expect(titles.first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await expect(titles).toHaveCount(1);
+      const cover = sleeve.locator('img');
+      await expect(cover).toBeInViewport();
+      await cover.evaluate((image: HTMLImageElement) => image.decode());
+      await expect(cover).toHaveCSS('background-image', 'none');
+      await expect(page.locator('.tracklist')).toBeInViewport();
+      initial = await positions();
+    } finally {
+      scripts.resolve();
+    }
+    await expect(titles).toHaveAttribute('aria-current', 'true');
+    expect(await positions()).toEqual(initial);
+  });
+
+  test('위아래로 스크롤할 때 새 제목이 즉시 보인다', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto('/');
+    const titles = page.locator('.record-title');
+    await expect(titles.first()).toHaveAttribute('aria-current', 'true');
+
+    const count = await titles.count();
+    for (const step of [450, -450]) {
+      for (let i = 1; i < count; i++) {
+        await page.mouse.wheel(0, step);
+        const index = step > 0 ? i : count - 1 - i;
+        // 전환이 끝날 때까지 기다리면 제목이 잠시 잘리는 현상을 놓친다.
+        const result = await page.waitForFunction((index) => {
+          const title = document.querySelectorAll('.record-title')[index];
+          if (!title.hasAttribute('aria-current')) return false;
+          const { left, bottom, width } = title.getBoundingClientRect();
+          const hit = document.elementFromPoint(left + width / 2, bottom - 2);
+          return hit === title ? 'visible' : 'clipped';
+        }, index);
+        expect(await result.jsonValue()).toBe('visible');
+      }
+    }
+  });
+
   test('소개에서 단축키로 검색한 뒤 글 목록으로 이동한다', async ({ page }) => {
     await page.goto('/ko/about');
     const search = page.getByRole('button', { name: '전체 글 검색' });
