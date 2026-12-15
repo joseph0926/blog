@@ -36,7 +36,8 @@ const shouldRedirectToEnglish = ({
   preferredLocale: 'ko' | 'en' | null;
   countryCode: string | null;
 }) => {
-  if (localePrefixPattern.test(pathname)) {
+  // 공유한 글은 미리보기를 만드는 서버와 독자의 접속 국가에 관계없이 같은 언어로 연다.
+  if (localePrefixPattern.test(pathname) || pathname.startsWith('/post/')) {
     return false;
   }
 
