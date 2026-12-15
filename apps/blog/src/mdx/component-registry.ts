@@ -18,6 +18,10 @@ function cached(name: string, loader: Loader): Loader {
 }
 
 export const MDX_COMPONENT_LOADERS = {
+  LastframeClickDemo: cached('LastframeClickDemo', async () => {
+    const m = await import('@/mdx/components/lastframe-click-demo');
+    return m.LastframeClickDemo;
+  }),
   EffectChatRoomDemo: cached('EffectChatRoomDemo', async () => {
     const m = await import('@/mdx/components/effects/chat-room-demo');
     return m.EffectChatRoomDemo;
