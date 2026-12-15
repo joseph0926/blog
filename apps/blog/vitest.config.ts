@@ -9,6 +9,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
+    // next-intl이 가져오는 next/server 경로를 Vite가 해석하도록 한다.
+    server: { deps: { inline: ['next-intl'] } },
     setupFiles: ['./src/test/setup.ts'],
     testTimeout: 10000,
     hookTimeout: 10000,
