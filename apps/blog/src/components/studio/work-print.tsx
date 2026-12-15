@@ -58,7 +58,7 @@ export function WorkPrint({ id }: { id: string }) {
           </g>
         </g>
       )}
-      {id === 'verification' && (
+      {id === 'apiChanges' && (
         <g transform="rotate(12 150 150)">
           {[0, 1, 2].map((i) => (
             <rect

@@ -99,8 +99,8 @@
   },
   "about": {
     "metaTitle": "About",
-    "metaDescription": "Younghoon Kim, frontend engineer. My work on FC Online and TicketLink, experiments with Lastframe, and contributions to open source.",
-    "intro": "Even a small change to a past FC Online event meant the operations team had to track down design and test documents by hand. I built a tool that takes a description of the changes and uses AI to suggest what to check again, along with the relevant documents.",
+    "metaDescription": "Younghoon Kim, frontend engineer. My work on game operations tools and TicketLink, experiments with Lastframe, and contributions to open source.",
+    "intro": "The existing game operations tool keeps changing as I move its features to a new app. I built a tool to compare the two apps and spot changes that made it into only one of them.",
     "profile": {
       "name": "Younghoon Kim",
       "role": "Frontend Engineer"
@@ -125,11 +125,11 @@
       "items": {
         "ea": {
           "company": "EA Korea",
-          "role": "FC Online operations tool, contractor",
+          "role": "Game operations tool, contractor",
           "period": "2025.03 - Present",
-          "highlight1": "I’m moving FC Online features to a new app while continuing to develop the existing operations tool. To spot changes that only made it into one app, I built a tool that compares the two and reports whether each feature has a screen and an API connection.",
+          "highlight1": "I work on both the existing game operations tool and the new app. I built a report that compares the two apps and shows whether each feature has a screen and an API connection.",
           "highlight2": "Adding a server method sometimes forced me to update the frontend immediately, even when no screen used it. I set up local and CI checks to fail when a field in use disappears or changes type. Additions that don’t affect existing screens go on a follow-up list.",
-          "highlight3": "The operations team can check AI suggestions against the source documents and edit or reject them. I also automated test account setup for QA. If a step fails, the tool checks what the server has already applied so QA can retry."
+          "highlight3": "When test account setup failed, QA had to check which settings the server had applied. I changed the tool to check the failed step automatically. If the server already applied the change, the tool moves on. Otherwise, QA can retry from that step."
         },
         "nhn": {
           "company": "NHN Injeinc",
@@ -207,11 +207,11 @@
           "caption": "Fetched the status of an existing booking request from the server when users came back or signed in on another device, then showed the result and next action.",
           "source": "NHN Injeinc, TicketLink"
         },
-        "verification": {
-          "from": "Compare docs",
-          "to": "Review drafts",
-          "caption": "Deployed a tool that drafts verification checks from related documents and existing tests, with operators reviewing the evidence and making the final decisions.",
-          "source": "EA Korea, FC Online operations tool"
+        "apiChanges": {
+          "from": "Fix now",
+          "to": "Check impact",
+          "caption": "I sometimes had to update the frontend as soon as a server method was added, even if it didn’t affect any existing screens. I set up checks to fail when a field in use disappears or changes type. I logged additions that didn’t affect existing screens for later.",
+          "source": "EA Korea, game operations tool"
         }
       }
     },
@@ -219,7 +219,7 @@
       "label": "Contents",
       "intro": "Introduction"
     },
-    "coverIntro": "I build tools for the FC Online operations team at EA Korea. I write about the problems I run into and how I work through them.",
+    "coverIntro": "I build tools for the game operations team at EA Korea. I write about the problems I run into and how I work through them.",
     "quickNavigation": "Explore my work"
   },
   "meta": {

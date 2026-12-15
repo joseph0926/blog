@@ -9,7 +9,7 @@ import { type Measurement, MeasureReel } from './measure-reel';
 
 const careerIds = ['ea', 'nhn', 'pandora'] as const;
 
-const measurementIds = ['calls', 'prs', 'booking', 'verification'] as const;
+const measurementIds = ['calls', 'prs', 'booking', 'apiChanges'] as const;
 
 const prSources = [
   {
