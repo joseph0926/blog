@@ -52,7 +52,9 @@ export async function PostContent({ locale, source, title }: PostContentProps) {
   const { content } = await compileMDX({
     source,
     components: {
-      a: MdxLink,
+      a: (props: ComponentPropsWithoutRef<'a'>) => (
+        <MdxLink {...props} locale={locale} />
+      ),
       h1: ({ children, ...props }: ComponentPropsWithoutRef<'h1'>) =>
         title && getNodeText(children).trim() === title.trim() ? null : (
           <h1 {...props}>{children}</h1>
