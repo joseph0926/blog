@@ -18,7 +18,7 @@ test.describe('소개 페이지', () => {
       page.getByRole('heading', { name: '작업 기록', level: 2 }),
     ).toBeVisible();
     const reel = page.getByRole('region', { name: '작업 기록' });
-    for (const value of ['약 2,000', '12', '결과 재조회', '초안 검토']) {
+    for (const value of ['약 2,000', '12', '결과 재조회', '영향 확인']) {
       await expect(reel.getByText(value, { exact: true })).toBeVisible();
     }
     for (const company of ['EA Korea', 'NHN 인재아이엔씨', '판도라티비']) {
