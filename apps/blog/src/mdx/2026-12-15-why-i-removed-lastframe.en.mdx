@@ -1,0 +1,323 @@
+---
+slug: '2026-12-15-why-i-removed-lastframe'
+title: 'Photos Appeared 7 Times Faster. I Still Removed My Own Library.'
+description: 'I added Lastframe, a library I built, to the photo app Stillfold. When I reopened the app, the first three photos appeared in 0.46 seconds instead of 3.23. But when I clicked the first photo 2.5 seconds after launch, it didn’t open.'
+date: '2026-12-15'
+sourceHash: 'sha256:158fbf9894f125f457372a132b1f7f7e38bc37b4496e254b2fae57ada511a2f7'
+thumbnail: '/post/lastframe.webp'
+tags: ['react', 'performance', 'lastframe']
+---
+
+## Something I wrote a year ago
+
+Last October, I wrote about [getting rid of the blank screen on return visits to a client-rendered app](/post/2025-10-12-csr-prepaint). Here’s what I wrote about one of the downsides of the library I’d built.
+
+> The overlay covers the whole thing with `z-index: 999999`, so the user can't click or scroll. But anyway, snapshots are static screens, so there is no problem.
+
+A snapshot here is a saved copy of a screen you’ve seen before. I used a shopping cart as my example in that post. This time I tried it in a photo app I’d built.
+
+You reopen the app. You can see the first photo. You click it once to see it full size. Nothing happens.
+
+That’s what I said was no problem.
+
+## Trying it in my own app
+
+With client-side rendering (CSR), you can wait a long time for content. Open your shopping cart. The browser downloads and runs JavaScript, requests the items, then waits for the response before drawing the list.
+
+That makes sense on a first visit. But if you leave the cart and come right back, you have to wait all over again. The browser just drew that page.
+
+I saved a copy of the page and showed it first on the next visit. I built this as Prepaint in FirstTx, then spun it off as [Lastframe](https://github.com/joseph0926/lastframe).
+
+```text
+Saved screen      ┌─────────── Preview ──────────┐
+Live app          Request → Response → Update page → Ready for clicks
+What you see      Previous list                    Current list
+```
+
+The preview copies the HTML and styles. Your shopping cart’s quantity button looks the same, but the function that changes the quantity doesn’t come with it. The app starts underneath as usual. Once it’s ready, Lastframe removes the preview.
+
+I built Stillfold, a photo app for Mac and Windows. I ran these tests on the Mac version. Its gallery uses React and runs inside WKWebView, which displays web pages in the app.
+
+Stillfold first displays a message while it reads the folder. Then the list appears and the photos start loading.
+
+If Lastframe removes the preview on React’s first commit, the photos disappear, the message pops up, and the same photos reappear one by one.
+
+I had Stillfold signal when **the images in the viewport were ready**. No need to wait for all 1,000 photos in the library.
+
+## From 3.23 seconds to 0.46
+
+I ran each app under different conditions and recorded the screen and click results automatically. AI helped me write the measurement code, repeat the tests and add Lastframe to the two web apps later in this post. I also used AI to build the interactive example below.
+
+I built Stillfold 0.4.0 for Mac with Lastframe 0.2.3 and again with React alone. I loaded 1,000 synthetic 4,000 × 3,000 JPEGs, quit with the first row visible, and reopened the app.
+
+An `img` tag can exist while the photo is still loading. And the preview could already show that photo before the live app loaded it. That’s precisely what I wanted to see sooner.
+
+I made the centers of the first three photos red, green, and blue. I requested a screen image from WKWebView, checked the colors, waited 50ms after the response, and repeated.
+
+I timed launch to the first response with all three colors in place, starting just before launch. These are medians from seven runs per build, alternating the order.
+
+| First three photos confirmed | Elapsed time |
+| --- | ---: |
+| Without Lastframe | 3,225ms |
+| With Lastframe | 460ms |
+
+Lastframe came in first in all seven pairs.
+
+So if I clicked the first photo at 460ms, would it open?
+
+### Clicking the photo just once
+
+I turned off screen captures. I scheduled a click for 1.5, 2.5, 3.2 or 4.2 seconds after launch. The test sent one mouse press and release to the first photo’s center in the test window. **Only a detail view showing that photo’s filename counted as success.**
+
+| Scheduled click | Without Lastframe | With Lastframe |
+| --- | ---: | ---: |
+| 1.5s | 0/3 | 0/3 |
+| 2.5s | 3/3 | 0/3 |
+| 3.2s | 3/3 | 1/3 |
+| 4.2s | 3/3 | 3/3 |
+
+Even with the click scheduled for 2.5 seconds after launch, the photo never opened with Lastframe. Without it, the photo opened all three times.
+
+[The original test](https://github.com/joseph0926/lastframe/tree/main/bench/stillfold-revisit) also checked the click target. Once the first three photos loaded, I checked whether [`document.elementFromPoint`](https://developer.mozilla.org/en-US/docs/Web/API/Document/elementFromPoint) at the first photo’s center returned the live tile or one of its children.
+
+```text
+                     0s       1s       2s       3s       4s
+                     |--------|--------|--------|--------|
+Without Lastframe
+  Colors confirmed   |============================●      3,225ms
+  First photo ready  |===================●               2,224ms
+
+With Lastframe
+  Colors confirmed   |===●                                 460ms
+  First photo ready  |===================================● 4,011ms
+```
+
+Without Lastframe, the first photo was ready for clicks at 2,224ms, a full second before I confirmed all three colors at 3,225ms. I could check the click target directly on the page. To check the colors, I had to wait for WKWebView to send back an image of the screen. The 3,225ms marks when I got that response, so I couldn’t compare the two times directly.
+
+## Before and after removing the preview
+
+Click the photo once, then select **Remove preview**. See if the photo changes. Now click the same spot again.
+
+<LastframeClickDemo locale="en" />
+
+In this example, the photo underneath has already loaded. I left it up to you to remove the preview so you can see where the click goes.
+
+I’d deliberately made sure clicking the preview did nothing. Here’s the part of [Lastframe’s code at the time](https://github.com/joseph0926/lastframe/blob/lastframe@0.2.3/src/overlay.ts#L47-L59) that sets up the overlay.
+
+```ts
+const host = document.createElement('div');
+host.id = OVERLAY_ID;
+host.setAttribute('aria-hidden', 'true');
+host.style.cssText =
+  'position:fixed;inset:0;z-index:2147483646;pointer-events:auto;cursor:progress;contain:strict;overflow:hidden;';
+```
+
+I could let clicks through to the photo underneath by setting `pointer-events: none`.
+
+Yesterday the order was A, B, C. Add photo D today and sort newest first. Now it’s D, A, B. You click A in the preview, but the same coordinates underneath open D. Imagine doing that with a shopping cart’s delete button.
+
+That’s why I blocked clicks. What I wanted to know this time was **why the preview still received clicks after the live gallery had the first photo ready**.
+
+### Waiting for just the first photo
+
+Here’s how Stillfold checked whether the images in the viewport were ready.
+
+```tsx
+const visible = [...document.querySelectorAll<HTMLImageElement>("#root img")].filter(isInViewport);
+
+void Promise.all(visible.map((image) => image.decode().catch(() => undefined))).then(() => {
+  if (active) setReady(true);
+});
+```
+
+[`image.decode()`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/decode) returns a Promise that resolves once the browser decodes the image, turning a file like a JPEG into something it can draw. I caught failures so one broken image wouldn’t keep the preview up.
+
+There were 21 images in `visible`. I wanted the first photo, but any slow image could delay `setReady(true)`.
+
+I changed the test build to call `setReady(true)` as soon as `decode()` finished for the first photo. It still wouldn’t open.
+
+Here’s [one of the failed runs](https://github.com/joseph0926/lastframe/blob/main/bench/stillfold-revisit/results/2026-12-10-click-diagnosis.csv#L19) in chronological order.
+
+| Time since launch | What happened |
+| ---: | --- |
+| 2.013s | The first photo tile appeared in the live gallery. |
+| 2.388s | The first photo finished decoding. Stillfold called `setReady(true)`. |
+| 2.612s | The test sent the mouse press. |
+| 3.010s | All 21 images in the viewport had finished decoding. |
+| 3.018s | The page handled the `click` event. It went to the preview. |
+| 3.038s | React committed the update. Immediately afterward, the test confirmed the preview was gone. |
+
+The press scheduled for 2.5 seconds went out at 2.612. The first photo had finished decoding and Stillfold had called `setReady(true)`. By the time the page handled the click, even the remaining images had finished decoding.
+
+The preview came down 20ms too late.
+
+### What happened in the 650ms after setReady(true)?
+
+I wrapped the code above in a custom Hook and used it like this in Stillfold.
+
+```tsx
+const thumbsReady = useVisibleThumbsReady(loaded);
+useFrameReady(thumbsReady);
+```
+
+Calling `setReady(true)` in the first Hook doesn’t pass `true` straight to `useFrameReady` on the next line. **React has to call the component again** to run those two lines.
+
+[Updating state with `useState`](https://react.dev/reference/react/useState) requests another render. It can’t change the earlier `useFrameReady(false)` call. On the next render, `useVisibleThumbsReady` can return `true` and pass it along.
+
+Here’s [Lastframe’s implementation of `useFrameReady`](https://github.com/joseph0926/lastframe/blob/lastframe@0.2.3/src/react/index.tsx#L47-L53).
+
+```tsx
+export function useFrameReady(isReady = true): void {
+  const context = useContext(FrameContext);
+  useLayoutEffect(() => {
+    if (!isReady) return;
+    ready({ transition: context?.transition ?? true, root: context?.container ?? null });
+  }, [isReady, context]);
+}
+```
+
+The [`useLayoutEffect`](https://react.dev/reference/react/useLayoutEffect) callback runs after React updates the document structure (DOM) but before the browser repaints. It calls `ready()`. With transitions disabled in Stillfold, that removes the preview immediately.
+
+I timestamped the call to `setReady(true)` and the layout effect with the new value. That’s 2.388 to 3.038 seconds, a gap of 650ms.
+
+## Getting the photo to open on the first click
+
+### Applying a state update immediately with flushSync
+
+React has a function called [`flushSync`](https://react.dev/reference/react-dom/flushSync). By the time the next line runs, React has applied the changes to the DOM.
+
+```tsx
+flushSync(() => setReady(true));
+```
+
+I tried all four combinations of which images to wait for and how to commit the update, still scheduling the click at 2.5 seconds.
+
+| Images to wait for | State update | Request to commit | Preview gone by | First click worked |
+| --- | --- | ---: | ---: | ---: |
+| All | Normal | 30.5ms | 3.091s | 0/4 |
+| First photo | Normal | 564.5ms | 3.028s | 0/4 |
+| All | `flushSync` | 11.5ms | 2.862s | 3/4 |
+| First photo | `flushSync` | 9ms | 2.379s | 4/4 |
+
+The third row looks odd. When I waited for all the images in view and used `flushSync`, the median time to confirm the preview was gone was 2.862 seconds. How did the photo open three times out of four with the click scheduled for 2.5 seconds?
+
+Here’s [one of the successful runs](https://github.com/joseph0926/lastframe/blob/main/bench/stillfold-revisit/results/2026-12-10-click-diagnosis.csv#L23) in chronological order.
+
+| Time since launch | What happened |
+| ---: | --- |
+| 2.613s | The test sent the mouse press. |
+| 2.946s | The test confirmed the preview was gone. |
+| 2.957s | The photo in the live gallery received the `click` event. |
+| 3.023s | The detail view opened for the first photo. |
+
+In both this run and the earlier failed run, the preview was still up when the test pressed the mouse button. In the earlier run, the preview received the click and disappeared 20ms later. This time it was already gone by the time the page handled the click.
+
+When I waited for just the first photo and used `flushSync`, it opened all four times. But I’d clicked the first photo every time.
+
+Someone could just as easily click the second photo. When I removed the preview as soon as the first photo was ready, I was still waiting for decoding notifications for 3 to 17 other images. The screen captures were too far apart to tell whether any tiles briefly went blank.
+
+React recommends `flushSync` as a last resort because it can hurt performance.
+
+The first two rows of the table puzzled me. Without `flushSync`, the time from requesting the update to applying it was 30.5ms when I waited for every visible image and 564.5ms when I waited for just the first photo. Yet the preview came down about three seconds after launch either way.
+
+### Drawing the photo a second time
+
+Here’s part of the code that loads the original photo in Stillfold.
+
+```tsx
+try {
+  await original.decode();
+} catch {
+  return;
+}
+if (!active) return;
+const preview = rememberPreview(source, original);
+if (preview) showSmallCopy(preview);
+```
+
+There’s a `preview` here too. This one is separate from the preview Lastframe displays.
+
+Every time you scroll back to a photo, it would be wasteful to reload a 4,000-pixel-wide original just to draw a small tile. While Stillfold has the original handy, `rememberPreview` makes a smaller copy for next time.
+
+Both the readiness check and the copy run after `decode()` finishes. And each of the other photos gets its own copy as it loads.
+
+Stillfold draws a smaller image, reads pixels and converts it to WebP. While JavaScript does this on the [main thread](https://web.dev/articles/optimize-long-tasks), other JavaScript waits. Just as handling a click can lag behind a mouse press, processing a state update can lag behind the request.
+
+I timestamped each call to `rememberPreview` before and after it ran. The calls overlapped 584ms of that 650ms gap.
+
+Across four runs under the same conditions, the time between requesting and applying the state update totaled 2,499ms. Calls to `rememberPreview` overlapped 2,148ms of that time (about 86%).
+
+When Stillfold waited for every visible image, it could have made some copies before requesting the update. That work wouldn’t count toward the 30.5ms I measured.
+
+I went back to waiting for every visible image without `flushSync`. I changed only the order. Stillfold removed the preview and gave the browser a chance to paint before making copies.
+
+| When Stillfold made small copies | Preview gone by | First click worked |
+| --- | ---: | ---: |
+| As soon as each original finished decoding | 3.144s | 0/4 |
+| After removing the preview | 2.529s | 3/4 |
+
+Even after I put off making the smaller copies, [one click out of four still failed](https://github.com/joseph0926/lastframe/blob/main/bench/stillfold-revisit/first-click.md). The page handled it at 2.642 seconds. The test confirmed the preview was gone at 2.646 seconds. A difference of 4ms.
+
+## Clicking the first item in Memos and react-admin
+
+So far, I’d tried my own library in my own app. I wanted to know if the missed clicks were specific to how Stillfold handles photos or if they’d happen in other React apps too.
+
+I tried Lastframe 0.3.0 in Memos, a note-taking app, and the react-admin demo. The test clicked the first memo or the first dashboard order. Both apps fetch data before showing the list.
+
+[The default installation](https://github.com/joseph0926/lastframe/tree/main/bench/default-install) made little difference. Lastframe removes the preview on React’s first commit and saves a copy when the browser next goes idle. Usually the data hadn’t arrived yet, so the copy had no items to click. I had each app signal when its list was ready, as in Stillfold.
+
+I’d scheduled Stillfold’s click 2.5 seconds after launch. But when I want to open a photo, I don’t watch the clock. **I click when I see it.**
+
+This time the test waited 250ms after the item first appeared, whether in the preview or in the live list, then clicked once.
+
+| App and network | No Lastframe | Default setup | Remove preview when list is ready |
+| --- | ---: | ---: | ---: |
+| Memos, local | 7/7 | 7/7 | 7/7 |
+| Memos, slow | 7/7 | 7/7 | 0/7 |
+| react-admin, local | 7/7 | 7/7 | 0/7 |
+| react-admin, slow | 7/7 | 7/7 | 0/7 |
+
+The preview received all 21 failed clicks in the last column.
+
+On the slow network, Memos’ median time to show the first memo fell from 483ms to 183ms. Add 250ms to 183ms and you get 433ms. The median time until the live memo could receive a click was 499ms. Without Lastframe, it was clickable on sight.
+
+### What if I read a little before clicking?
+
+Someone might read the title or part of the memo first, so I tried waiting one second instead of 250ms after the item appeared on the slow network.
+
+```text
+After the item appeared    Click at 250ms    Click at 1s
+Memos                      □□□□□□□  0/7      ■■■■■■■  7/7
+react-admin                □□□□□□□  0/7      ■■■■■■■  7/7
+```
+
+After a one-second wait, all 14 clicks worked. I paired runs with and without Lastframe under the same conditions and compared the time from the start of the visit to the detail view. Lastframe was faster in all 14 pairs. The median difference was 301ms for Memos and 447ms for react-admin.
+
+In Memos, the median wait after clicking was 183ms either way.
+
+## Remembering which memo I clicked in the preview
+
+I tried a change in Memos. If I clicked the first memo in the preview, the app would open that memo once the live list was ready.
+
+The [experiment in Memos](https://github.com/joseph0926/lastframe/blob/main/bench/external-revisit/follow-up.md) saved the memo’s ID and text instead of the click coordinates. If exactly one link in the live list matched both, the app followed it once. Reordering the list still opened the same memo. Changing the text or duplicating the link prevented it from opening.
+
+I ran a separate test on a slow network, clicking 250ms after the first memo appeared.
+
+| Setup | Opened on first click | Visit to detail | Click to detail |
+| --- | ---: | ---: | ---: |
+| No Lastframe | 7/7 | 923ms | 183ms |
+| Remember the selection in the preview | 7/7 | 785ms | 352ms |
+
+It took 138ms less to open the memo from the start of the visit. But once I clicked, I had to wait an extra 169ms.
+
+When I considered doing the same thing in my photo app, I ran into a different set of problems. Someone might have moved the photo to another folder or switched libraries. I’d also have to decide what to do if someone clicked the same photo twice.
+
+Developers using Lastframe would have to decide when to remove the preview, identify the selection and check whether it’s still OK to open it. I [looked for evidence of demand](https://github.com/joseph0926/lastframe/blob/main/docs/demand-survey-2026-12.md) and couldn’t find enough to justify asking developers to do all that.
+
+I decided to maintain Lastframe’s existing features and fix issues that come up in use. Remembering selections in the preview stayed an experiment.
+
+I built Lastframe, so I know the preview is static.
+
+But when I open Stillfold to look at a photo, how can I tell whether the first tile shows the copy Stillfold saved last time or the one the app just loaded? Even in the example above, the photo looks identical before and after I remove the preview.
+
+I removed Lastframe from Stillfold on Mac and Windows.
