@@ -1,6 +1,25 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('다국어 전환', () => {
+  for (const [locale, prefix, title] of [
+    ['ko', '', 'CSR 재방문 빈 화면 해결하기'],
+    ['en', '/en', 'CSR Revisited'],
+  ]) {
+    test(`${locale} 글 본문에서 이전 글을 열면 같은 언어로 표시된다`, async ({
+      page,
+    }) => {
+      await page.goto(`${prefix}/post/2026-12-15-why-i-removed-lastframe`);
+      const path = '/post/2025-10-12-csr-prepaint';
+      const link = page.locator(`article a[href$="${path}"]`);
+      await expect(link).toHaveAttribute('href', prefix + path);
+      await link.click();
+      await expect(page).toHaveURL(prefix + path);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(
+        title,
+      );
+    });
+  }
+
   test('한국어 홈페이지에서 한국어 텍스트가 표시된다', async ({ page }) => {
     await page.goto('/');
     await expect(
