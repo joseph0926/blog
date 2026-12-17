@@ -16,7 +16,14 @@ import { enUS, ko } from 'date-fns/locale';
 import { ChevronDown, Search, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { PostLink } from '@/components/post/post-navigation';
 import { Constellation } from '@/components/studio/constellation';
 import { studio } from '@/components/studio/enabled';
@@ -70,7 +77,9 @@ export const BlogList = ({ tags }: BlogListProps) => {
   const category = searchParams.get('category') ?? undefined;
   const search = searchParams.get('q') ?? undefined;
   const year = searchParams.get('year') ?? undefined;
-  const [searchQuery, setSearchQuery] = useState(search ?? '');
+  // 목록에서 직접 입력하는 동안만 초안을 둔다. 전체 글 검색과 뒤로 가기는 주소를 따른다.
+  const [draft, setDraft] = useState<string | null>(null);
+  const searchQuery = draft ?? search ?? '';
   const divRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -140,14 +149,35 @@ export const BlogList = ({ tags }: BlogListProps) => {
   );
 
   useEffect(() => {
-    if (searchQuery === (search ?? '')) return;
+    if (draft === null) return;
 
     const timer = setTimeout(() => {
-      replaceWithParams(createQueryString({ q: searchQuery || null }));
+      startTransition(() => {
+        replaceWithParams(createQueryString({ q: draft || null }));
+        setDraft(null);
+      });
     }, 250);
 
-    return () => clearTimeout(timer);
-  }, [searchQuery, search, createQueryString, replaceWithParams]);
+    // 주소가 바뀌기 전에 대기 중인 입력이 새 검색이나 방문 기록 이동을 덮지 않게 한다.
+    const discard = () => {
+      clearTimeout(timer);
+      setDraft(null);
+    };
+    const onSubmit = (event: SubmitEvent) => {
+      if (
+        event.target instanceof HTMLFormElement &&
+        event.target.role === 'search'
+      )
+        discard();
+    };
+    document.addEventListener('submit', onSubmit, true);
+    window.addEventListener('popstate', discard);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('submit', onSubmit, true);
+      window.removeEventListener('popstate', discard);
+    };
+  }, [draft, createQueryString, replaceWithParams]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -189,12 +219,12 @@ export const BlogList = ({ tags }: BlogListProps) => {
   };
 
   const handleSearchClear = () => {
-    setSearchQuery('');
+    setDraft(null);
     replaceWithParams(createQueryString({ q: null }));
   };
 
   const handleClearFilters = () => {
-    setSearchQuery('');
+    setDraft(null);
     replaceWithParams('');
   };
 
@@ -299,7 +329,7 @@ export const BlogList = ({ tags }: BlogListProps) => {
             id="blog-search"
             type="search"
             value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
+            onChange={(event) => setDraft(event.target.value)}
             placeholder={t('searchPlaceholder')}
             className="h-11 rounded-[6px] pr-12 pl-10 text-base shadow-none"
           />
