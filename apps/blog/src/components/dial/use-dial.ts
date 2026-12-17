@@ -120,6 +120,7 @@ export function usePinnedReel<T extends HTMLElement>(
   const metrics = useRef({ top: 0, step: 1 });
   const optionsRef = useRef(options);
   const [centerIndex, setCenterIndex] = useState(0);
+  const [targetIndex, setTargetIndex] = useState<number | null>(null);
 
   useEffect(() => {
     optionsRef.current = options;
@@ -148,7 +149,10 @@ export function usePinnedReel<T extends HTMLElement>(
       layoutReel(items(), position, optionsRef.current);
       // 마지막 항목을 지나 무대가 화면을 떠날 때도 음반이 스크롤을 따라가도록 범위를 자르지 않는다.
       if (stage) stage.dataset.position = String(scrolled);
-      setCenterIndex(Math.round(position));
+      const index = Math.round(position);
+      setCenterIndex(index);
+      // 목표 칸에 들어오면 다음 입력은 다시 화면에 보이는 번호를 기준으로 한다.
+      setTargetIndex((target) => (target === index ? null : target));
     };
 
     measure();
@@ -161,14 +165,37 @@ export function usePinnedReel<T extends HTMLElement>(
     };
   }, [mode, count, stepRatio]);
 
-  const scrollToIndex = useCallback((index: number) => {
-    const { top, step } = metrics.current;
-    const reduce = window.matchMedia(REDUCED_MOTION).matches;
-    window.scrollTo({
-      top: top + index * step,
-      behavior: reduce ? 'auto' : 'smooth',
+  // 같은 화면을 그리기 전에 들어온 입력도 마지막으로 요청한 번호에 이어서 계산한다.
+  const stepBy = (delta: -1 | 1) => {
+    setTargetIndex((target) => {
+      const from = target ?? centerIndex;
+      const next = clamp(from + delta, 0, count - 1);
+      return next === from ? target : next;
     });
-  }, []);
+  };
+
+  useEffect(() => {
+    if (targetIndex === null || mode !== 'reel') return;
+    const { top, step } = metrics.current;
+    window.scrollTo({
+      top: top + targetIndex * step,
+      behavior: 'smooth',
+    });
+    const finish = () => setTargetIndex(null);
+    const interrupt = () => {
+      // 일부 브라우저는 휠을 반대로 돌려도 진행 중인 자동 스크롤을 끝까지 재생한다.
+      window.scrollTo({ top: window.scrollY, behavior: 'instant' });
+      finish();
+    };
+    window.addEventListener('wheel', interrupt, { passive: true });
+    window.addEventListener('touchmove', interrupt, { passive: true });
+    document.addEventListener('scrollend', finish);
+    return () => {
+      window.removeEventListener('wheel', interrupt);
+      window.removeEventListener('touchmove', interrupt);
+      document.removeEventListener('scrollend', finish);
+    };
+  }, [targetIndex, mode]);
 
   const itemRef = useCallback(
     (index: number) => (element: T | null) => {
@@ -190,7 +217,9 @@ export function usePinnedReel<T extends HTMLElement>(
     itemRef,
     getItem,
     centerIndex,
-    scrollToIndex,
+    controlIndex: targetIndex ?? centerIndex,
+    scrollToIndex: setTargetIndex,
+    stepBy,
   };
 }
 

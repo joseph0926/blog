@@ -77,6 +77,22 @@ html[data-studio].dark {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+.tracklist,
+.work-selection {
+  position: relative;
+}
+.reel-marker {
+  position: absolute;
+  grid-row: 1;
+  inset-inline: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reel-marker {
+    transition: translate 220ms var(--ease-ink);
+  }
+}
 @keyframes studio-arrive {
   from {
     opacity: 0;

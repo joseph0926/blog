@@ -87,6 +87,13 @@ export function MeasureReel({ id, title, items }: MeasureReelProps) {
                   <span>{item.source}</span>
                 </button>
               ))}
+              <span
+                aria-hidden="true"
+                className="reel-marker"
+                style={{
+                  translate: `calc(${centerIndex} * (100% + var(--work-gap)))`,
+                }}
+              />
             </div>
           )}
           {studio && isReel && (

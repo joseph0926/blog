@@ -72,6 +72,8 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
     itemRef,
     getItem,
     centerIndex,
+    controlIndex,
+    stepBy,
     scrollToIndex,
   } = usePinnedReel<HTMLAnchorElement>(
     posts.length,
@@ -121,27 +123,25 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
   const handleControlsKey = (event: KeyboardEvent<HTMLElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return;
-    let index: number;
     switch (event.key) {
       case 'ArrowUp':
       case 'ArrowLeft':
-        index = Math.max(centerIndex - 1, 0);
+        stepBy(-1);
         break;
       case 'ArrowDown':
       case 'ArrowRight':
-        index = Math.min(centerIndex + 1, posts.length - 1);
+        stepBy(1);
         break;
       case 'Home':
-        index = 0;
+        scrollToIndex(0);
         break;
       case 'End':
-        index = posts.length - 1;
+        scrollToIndex(posts.length - 1);
         break;
       default:
         return;
     }
     event.preventDefault();
-    scrollToIndex(index);
   };
 
   if (studio)
@@ -232,24 +232,23 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
                   className="tracklist"
                   onKeyDown={handleControlsKey}
                 >
+                  <span
+                    aria-hidden="true"
+                    className="reel-marker"
+                    style={{ translate: `${centerIndex * 100}%` }}
+                  />
                   <div className="transport">
                     <button
                       aria-label={t('previousQuestion')}
-                      aria-disabled={centerIndex === 0}
-                      onClick={() =>
-                        scrollToIndex(Math.max(centerIndex - 1, 0))
-                      }
+                      aria-disabled={controlIndex === 0}
+                      onClick={() => stepBy(-1)}
                     >
                       <ArrowUp size={20} />
                     </button>
                     <button
                       aria-label={t('nextQuestion')}
-                      aria-disabled={centerIndex === posts.length - 1}
-                      onClick={() =>
-                        scrollToIndex(
-                          Math.min(centerIndex + 1, posts.length - 1),
-                        )
-                      }
+                      aria-disabled={controlIndex === posts.length - 1}
+                      onClick={() => stepBy(1)}
                     >
                       <ArrowDown size={20} />
                     </button>
@@ -440,17 +439,15 @@ export function QuestionDial({ posts, totalCount, notice }: QuestionDialProps) {
               <div className={styles.stepButtons}>
                 <button
                   aria-label={t('previousQuestion')}
-                  aria-disabled={centerIndex === 0}
-                  onClick={() => scrollToIndex(Math.max(centerIndex - 1, 0))}
+                  aria-disabled={controlIndex === 0}
+                  onClick={() => stepBy(-1)}
                 >
                   <ArrowUp aria-hidden="true" size={18} />
                 </button>
                 <button
                   aria-label={t('nextQuestion')}
-                  aria-disabled={centerIndex === posts.length - 1}
-                  onClick={() =>
-                    scrollToIndex(Math.min(centerIndex + 1, posts.length - 1))
-                  }
+                  aria-disabled={controlIndex === posts.length - 1}
+                  onClick={() => stepBy(1)}
                 >
                   <ArrowDown aria-hidden="true" size={18} />
                 </button>

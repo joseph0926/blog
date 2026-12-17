@@ -211,10 +211,9 @@
   color: var(--foreground);
   font-weight: 600;
 }
-.tracklist > button[aria-pressed='true']::before {
-  content: '';
-  position: absolute;
-  inset: -2px 0 auto;
+.tracklist .reel-marker {
+  grid-column: 2 / 3;
+  top: -2px;
   height: 6px;
   background: var(--press);
 }
@@ -251,6 +250,14 @@
 .transport button:not([aria-disabled='true']):hover {
   background: var(--foreground);
   color: var(--background);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .transport button {
+    transition: scale 120ms ease-out;
+  }
+  .transport button:not([aria-disabled='true']):active {
+    scale: 0.95;
+  }
 }
 .transport span[aria-hidden] {
   grid-column: 1/-1;
