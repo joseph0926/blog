@@ -67,6 +67,41 @@ test.describe('음반으로 글과 작업 탐색', () => {
     }
   });
 
+  test('이동 중에도 다음과 이전 입력을 순서대로 반영한다', async ({ page }) => {
+    await page.goto('/');
+    const next = page.getByRole('button', { name: '다음 질문' });
+    const status = page.getByRole('status');
+    await expect(page.locator('.record-title[aria-current]')).toBeVisible();
+    await next.click({ clickCount: 3 });
+    await expect(status).toHaveText(/6편 중 4번째/);
+
+    await next.press('End');
+    await next.press('ArrowDown');
+    await next.press('ArrowUp');
+    await expect(status).toHaveText(/6편 중 5번째/);
+    await expect(page.locator('.tracklist > button').nth(4)).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  test('글 목록에서 다시 검색하면 새 검색어로 결과를 바꾸고 뒤로 가면 복원한다', async ({
+    page,
+  }) => {
+    await page.goto('/blog?q=React');
+    const search = page.locator('#blog-search');
+    await expect(search).toHaveValue('React');
+    await page.locator('.studio-find').click();
+    const input = page.getByRole('dialog').getByRole('searchbox');
+    await input.fill('zzzznothing');
+    await input.press('Enter');
+    await expect(search).toHaveValue('zzzznothing');
+    await expect(page.getByText('조건에 맞는 글이 없습니다')).toBeVisible();
+    await page.goBack();
+    await expect(search).toHaveValue('React');
+    await expect(page.locator('li a h3').first()).toBeVisible();
+  });
+
   test('소개에서 단축키로 검색한 뒤 글 목록으로 이동한다', async ({ page }) => {
     await page.goto('/ko/about');
     const search = page.getByRole('button', { name: '전체 글 검색' });

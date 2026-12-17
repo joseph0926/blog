@@ -41,6 +41,10 @@ test('마지막 질문을 지나 푸터로 내려가면 다이얼로 되돌아�
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/ko');
   const next = page.getByRole('button', { name: '다음 질문', exact: true });
+  // 탐색이 준비되기 전에 End를 누르면 문서 끝으로 이동해 휠로 내려갈 공간이 없다.
+  await expect(page.locator('a[aria-current="true"]')).toBeVisible();
+  await next.focus();
+  await expect(next).toBeFocused();
   for (let attempt = 0; attempt < 3; attempt++) {
     await next.press('End');
     await expect(page.getByRole('status')).toHaveText(/6편 중 6번째/);
