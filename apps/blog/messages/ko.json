@@ -57,6 +57,8 @@
     "browseEssays": "글 둘러보기",
     "category": "카테고리",
     "searchPlaceholder": "제목 또는 설명으로 검색...",
+    "clearTopic": "{topic} 주제 해제",
+    "clearYear": "{year} 연도 해제",
     "clearSearch": "검색어 삭제",
     "clearAllFilters": "필터 초기화",
     "clearAll": "전체 초기화",

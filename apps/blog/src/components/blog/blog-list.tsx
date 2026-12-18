@@ -23,10 +23,12 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
 } from 'react';
 import { PostLink } from '@/components/post/post-navigation';
 import { Constellation } from '@/components/studio/constellation';
 import { studio } from '@/components/studio/enabled';
+import { SelectionMark } from '@/components/studio/selection-mark';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
 import { getPostsQueryInput } from '@/lib/post-query';
@@ -76,10 +78,18 @@ export const BlogList = ({ tags }: BlogListProps) => {
   const searchParams = useSearchParams();
   const category = searchParams.get('category') ?? undefined;
   const search = searchParams.get('q') ?? undefined;
-  const year = searchParams.get('year') ?? undefined;
+  const queryInput = getPostsQueryInput(locale, {
+    category,
+    search,
+    year: searchParams.get('year') ?? undefined,
+  });
+  const { year } = queryInput.filter;
   // 목록에서 직접 입력하는 동안만 초안을 둔다. 전체 글 검색과 뒤로 가기는 주소를 따른다.
   const [draft, setDraft] = useState<string | null>(null);
   const searchQuery = draft ?? search ?? '';
+  const summaryRef = useRef<HTMLElement>(null);
+  const topicRef = useRef<HTMLButtonElement>(null);
+  const yearRef = useRef<HTMLButtonElement>(null);
   const divRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -91,14 +101,11 @@ export const BlogList = ({ tags }: BlogListProps) => {
     hasNextPage,
     fetchNextPage,
     refetch,
-  } = trpc.post.getPosts.useInfiniteQuery(
-    getPostsQueryInput(locale, { category, search, year }),
-    {
-      getNextPageParam: (lastPage) => lastPage.nextCursor,
-      staleTime: 1000 * 60 * 5,
-      placeholderData: keepPreviousData,
-    },
-  );
+  } = trpc.post.getPosts.useInfiniteQuery(queryInput, {
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    staleTime: 1000 * 60 * 5,
+    placeholderData: keepPreviousData,
+  });
 
   const posts = useMemo(
     () => data?.pages.flatMap((page) => page.posts) ?? [],
@@ -124,9 +131,18 @@ export const BlogList = ({ tags }: BlogListProps) => {
     return priorityTags.slice(0, 9);
   }, [category, tags]);
 
-  const createQueryString = useCallback(
+  // 주소가 바뀌기 전에 두 조건을 연달아 지워도 첫 요청에서 지운 조건이 돌아오지 않게 한다.
+  const pendingParams = useRef<URLSearchParams | null>(null);
+  const [isNavigating, navigate] = useTransition();
+  useEffect(() => {
+    if (!isNavigating) pendingParams.current = null;
+  }, [isNavigating, searchParams]);
+
+  const updateFilters = useCallback(
     (updates: Record<string, string | null>) => {
-      const params = new URLSearchParams(searchParams.toString());
+      const params = new URLSearchParams(
+        pendingParams.current ?? searchParams.toString(),
+      );
       Object.entries(updates).forEach(([name, value]) => {
         if (value) {
           params.set(name, value);
@@ -134,18 +150,16 @@ export const BlogList = ({ tags }: BlogListProps) => {
           params.delete(name);
         }
       });
-      return params.toString();
-    },
-    [searchParams],
-  );
-
-  const replaceWithParams = useCallback(
-    (query: string) => {
-      router.replace(pathname + (query ? `?${query}` : ''), {
-        scroll: false,
+      pendingParams.current = params;
+      const query = params.toString();
+      navigate(() => {
+        router.replace(pathname + (query ? `?${query}` : ''), {
+          scroll: false,
+        });
       });
+      return params;
     },
-    [pathname, router],
+    [searchParams, pathname, router],
   );
 
   useEffect(() => {
@@ -153,7 +167,7 @@ export const BlogList = ({ tags }: BlogListProps) => {
 
     const timer = setTimeout(() => {
       startTransition(() => {
-        replaceWithParams(createQueryString({ q: draft || null }));
+        updateFilters({ q: draft || null });
         setDraft(null);
       });
     }, 250);
@@ -177,7 +191,7 @@ export const BlogList = ({ tags }: BlogListProps) => {
       document.removeEventListener('submit', onSubmit, true);
       window.removeEventListener('popstate', discard);
     };
-  }, [draft, createQueryString, replaceWithParams]);
+  }, [draft, updateFilters]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -203,29 +217,34 @@ export const BlogList = ({ tags }: BlogListProps) => {
   }, []);
 
   const handleCategoryFilter = (nextCategory: string | null) => {
-    replaceWithParams(
-      createQueryString({
-        category: nextCategory === category ? null : nextCategory,
-      }),
-    );
+    updateFilters({
+      category: nextCategory === category ? null : nextCategory,
+    });
   };
 
   const handleYearFilter = (nextYear: string | null) => {
-    replaceWithParams(
-      createQueryString({
-        year: nextYear === year ? null : nextYear,
-      }),
-    );
+    updateFilters({ year: nextYear === year ? null : nextYear });
+  };
+
+  const removeCondition = (key: 'category' | 'year') => {
+    const remaining = updateFilters({ [key]: null });
+    const next = remaining.get('category')
+      ? topicRef.current
+      : remaining.get('year')
+        ? yearRef.current
+        : null;
+    (next ?? summaryRef.current)?.focus();
   };
 
   const handleSearchClear = () => {
     setDraft(null);
-    replaceWithParams(createQueryString({ q: null }));
+    updateFilters({ q: null });
   };
 
   const handleClearFilters = () => {
     setDraft(null);
-    replaceWithParams('');
+    pendingParams.current = new URLSearchParams();
+    navigate(() => router.replace(pathname, { scroll: false }));
   };
 
   const curatedPaths = useMemo(
@@ -292,9 +311,6 @@ export const BlogList = ({ tags }: BlogListProps) => {
     }
   };
 
-  const filterButton =
-    'press focus-visible:ring-ring min-h-11 rounded-[6px] px-3 text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none';
-
   return (
     <div
       data-archive={studio || undefined}
@@ -354,7 +370,10 @@ export const BlogList = ({ tags }: BlogListProps) => {
       </div>
 
       <details className="group ledger-details mt-3">
-        <summary className="focus-visible:ring-ring flex min-h-11 w-fit cursor-pointer list-none items-center gap-3 rounded-[6px] text-sm marker:hidden focus-visible:ring-2 focus-visible:outline-none">
+        <summary
+          ref={summaryRef}
+          className="focus-visible:ring-ring flex min-h-11 w-fit cursor-pointer list-none items-center gap-3 rounded-[6px] text-sm marker:hidden focus-visible:ring-2 focus-visible:outline-none"
+        >
           <span>{t('filters')}</span>
           {activeFilterCount > 0 && (
             <span className="text-muted-foreground text-xs">
@@ -371,56 +390,33 @@ export const BlogList = ({ tags }: BlogListProps) => {
             <p className="text-muted-foreground mb-1 text-xs">{t('paths')}</p>
             <div className="flex flex-wrap gap-1">
               {curatedPaths.map((path) => (
-                <button
+                <TopicOption
                   key={path.key}
-                  type="button"
-                  onClick={() => handleCategoryFilter(path.category)}
-                  aria-pressed={
-                    path.category === category || (!path.category && !category)
-                  }
-                  className={cn(
-                    filterButton,
-                    path.category === category || (!path.category && !category)
-                      ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {path.title}
-                </button>
+                  group="archive-path"
+                  label={path.title}
+                  selected={path.category === (category || null)}
+                  onSelect={() => handleCategoryFilter(path.category)}
+                />
               ))}
             </div>
           </div>
           <div>
             <p className="text-muted-foreground mb-1 text-xs">{t('topic')}</p>
             <div className="flex flex-wrap gap-1">
-              <button
-                type="button"
-                onClick={() => handleCategoryFilter(null)}
-                aria-pressed={!category}
-                className={cn(
-                  filterButton,
-                  !category
-                    ? 'bg-muted text-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {t('all')}
-              </button>
+              <TopicOption
+                group="archive-topic"
+                label={t('all')}
+                selected={!category}
+                onSelect={() => handleCategoryFilter(null)}
+              />
               {visibleTags.map((tag) => (
-                <button
+                <TopicOption
                   key={tag.id}
-                  type="button"
-                  onClick={() => handleCategoryFilter(tag.name)}
-                  aria-pressed={category === tag.name}
-                  className={cn(
-                    filterButton,
-                    category === tag.name
-                      ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {getTagLabel(tag.name)}
-                </button>
+                  group="archive-topic"
+                  label={getTagLabel(tag.name)}
+                  selected={category === tag.name}
+                  onSelect={() => handleCategoryFilter(tag.name)}
+                />
               ))}
             </div>
           </div>
@@ -456,22 +452,48 @@ export const BlogList = ({ tags }: BlogListProps) => {
         </div>
       </details>
 
-      <div className="mt-3 flex min-h-11 items-center justify-between gap-4">
+      <div className="mt-3 flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1">
         <h2
-          className="text-muted-foreground text-sm"
+          className="text-muted-foreground mr-1 text-sm tabular-nums"
           role="status"
           aria-live="polite"
           aria-atomic="true"
         >
-          {isFetching && !isFetchingNextPage
-            ? t('loading')
-            : t('resultCount', { count: totalCount })}
+          {isFetching && !isFetchingNextPage ? (
+            t('loading')
+          ) : (
+            <ResultCount count={totalCount} />
+          )}
         </h2>
+        {category && (
+          <button
+            type="button"
+            ref={topicRef}
+            aria-label={t('clearTopic', { topic: getTagLabel(category) })}
+            className={clearCondition}
+            onClick={() => removeCondition('category')}
+          >
+            <span className="truncate">{getTagLabel(category)}</span>
+            <X aria-hidden size={14} className="shrink-0" />
+          </button>
+        )}
+        {year && (
+          <button
+            type="button"
+            ref={yearRef}
+            aria-label={t('clearYear', { year })}
+            className={clearCondition}
+            onClick={() => removeCondition('year')}
+          >
+            <span className="truncate">{year}</span>
+            <X aria-hidden size={14} className="shrink-0" />
+          </button>
+        )}
         {hasActiveFilters && (
           <Button
             variant="ghost"
             onClick={handleClearFilters}
-            className="h-11 text-sm"
+            className="ml-auto h-11 text-sm"
           >
             {t('clearAll')}
           </Button>
@@ -549,6 +571,67 @@ export const BlogList = ({ tags }: BlogListProps) => {
     </div>
   );
 };
+
+const clearCondition =
+  'press bg-muted text-foreground hover:text-accent-ink focus-visible:ring-ring inline-flex min-h-11 max-w-full items-center gap-1 rounded-[6px] px-2 text-sm focus-visible:ring-2 focus-visible:outline-none';
+
+function TopicOption({
+  group,
+  label,
+  selected,
+  onSelect,
+}: {
+  group: string;
+  label: string;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={selected}
+      className={cn(
+        'press focus-visible:ring-ring relative min-h-11 rounded-[6px] px-3 text-sm transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+        selected
+          ? 'bg-muted text-foreground'
+          : 'text-muted-foreground hover:text-foreground',
+      )}
+    >
+      {label}
+      {studio && selected && (
+        <SelectionMark
+          group={group}
+          className="bg-accent-ink absolute inset-x-3 bottom-1 h-0.5"
+        />
+      )}
+    </button>
+  );
+}
+
+function ResultCount({ count }: { count: number }) {
+  const t = useTranslations('blog');
+  const label = t('resultCount', { count });
+  if (!studio) return label;
+
+  // 자릿수가 바뀌어도 일의 자리는 이전 값에 이어서 움직인다.
+  return (
+    <>
+      <span className="sr-only">{label}</span>
+      <span aria-hidden="true">
+        {Array.from(label, (char, index) =>
+          /[0-9]/.test(char) ? (
+            <span className="result-digit" key={label.length - index}>
+              <span style={{ translate: `0 -${Number(char) * 10}%` }} />
+            </span>
+          ) : (
+            char
+          ),
+        )}
+      </span>
+    </>
+  );
+}
 
 function PostRow({
   showYear,

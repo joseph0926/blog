@@ -57,6 +57,8 @@
     "browseEssays": "Browse essays",
     "category": "Category",
     "searchPlaceholder": "Search by title or description...",
+    "clearTopic": "Remove topic {topic}",
+    "clearYear": "Remove year {year}",
     "clearSearch": "Clear search",
     "clearAllFilters": "Clear all filters",
     "clearAll": "Clear all",

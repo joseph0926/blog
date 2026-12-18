@@ -5,6 +5,8 @@ import { ArrowLeft } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { type MouseEvent, useEffect, useRef, useState } from 'react';
 import { PostReturnLink } from '@/components/post/post-navigation';
+import { studio } from '@/components/studio/enabled';
+import { SelectionMark } from '@/components/studio/selection-mark';
 import { Link } from '@/i18n/navigation';
 import styles from './section-dial.module.css';
 import { useDialMode, useSectionDial } from './use-dial';
@@ -95,7 +97,8 @@ export function SectionDial({
             </Link>
           )
         )}
-        <ol
+        <motion.ol
+          layoutScroll={showAll}
           ref={listRef}
           className={cn(
             styles.items,
@@ -123,11 +126,17 @@ export function SectionDial({
                       ),
                 )}
               >
+                {studio && showAll && index === current && (
+                  <SelectionMark
+                    group="reading-section"
+                    className="bg-accent-ink absolute inset-y-0 left-0 w-0.5"
+                  />
+                )}
                 {item.label}
               </a>
             </li>
           ))}
-        </ol>
+        </motion.ol>
       </nav>
       {mobileBarAfterId && (
         <MobileSectionBar

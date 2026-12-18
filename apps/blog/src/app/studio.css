@@ -176,8 +176,26 @@ div:has(> .studio-lost) {
   font-weight: 500;
 }
 [data-archive] [aria-pressed='true'] {
-  color: var(--primary-foreground);
-  background: var(--primary);
+  color: var(--accent-ink);
+  background: transparent;
+}
+[data-archive] .result-digit {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: top;
+}
+[data-archive] .result-digit > span {
+  display: block;
+  white-space: pre;
+}
+[data-archive] .result-digit > span::before {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-archive] .result-digit > span {
+    transition: translate 200ms var(--ease-ink);
+  }
 }
 [data-archive] .studio-year {
   padding: 1.75rem 0 0.5rem;
@@ -265,10 +283,12 @@ div:has(> .studio-lost) {
 [data-reader] .post-prose > h2 {
   letter-spacing: -0.035em;
 }
+[data-reader] nav.sticky ol a {
+  position: relative;
+  padding-left: 0.75rem;
+}
 [data-reader] nav.sticky a[aria-current='location'] {
   color: var(--accent-ink);
-  border-left: 2px solid;
-  padding-left: 0.65rem;
 }
 [data-reader] nav.sticky ol {
   scrollbar-width: thin;
