@@ -34,6 +34,55 @@ test.describe('블로그 목록', () => {
     await expect(tagButton).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('접힌 필터에서 한 조건만 지우고 나머지 조건으로 글을 연다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/blog?q=React&category=react&year=2026');
+    const topic = page.getByRole('button', { name: 'React 주제 해제' });
+    const year = page.getByRole('button', { name: '2026 연도 해제' });
+    await topic.press('Enter');
+    await expect(topic).toHaveCount(0);
+    await expect(year).toBeFocused();
+    await expect(page).toHaveURL(/blog\?q=React&year=2026$/);
+    await year.press('Enter');
+    await expect(page).toHaveURL(/blog\?q=React$/);
+    await expect(page.locator('#blog-search')).toHaveValue('React');
+    await expect(page.locator('summary')).toBeFocused();
+    await page.locator('ul[aria-busy] a').first().click();
+    await expect(page.locator('article')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/blog\?q=React$/);
+  });
+
+  test('주제와 연도를 연달아 해제해도 먼저 지운 조건이 돌아오지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/blog?q=React&category=react&year=2026');
+    const clear = page.getByRole('button', { name: /주제 해제|연도 해제/ });
+    await expect(clear).toHaveCount(2);
+    await clear.evaluateAll((buttons) => {
+      for (const button of buttons) (button as HTMLButtonElement).click();
+    });
+    await expect(page).toHaveURL(/blog\?q=React$/);
+    await expect(clear).toHaveCount(0);
+    await expect(page.locator('summary')).toBeFocused();
+  });
+
+  test('공유한 주소에서 조회에 쓰지 않은 연도는 적용 조건에 포함하지 않는다', async ({
+    page,
+  }) => {
+    await page.goto('/blog?year=20&category=react');
+    const summary = page.locator('summary');
+    await expect(summary).toContainText('필터 1개');
+    await expect(
+      page.getByRole('button', { name: '20 연도 해제' }),
+    ).toHaveCount(0);
+    await page.getByRole('button', { name: 'React 주제 해제' }).press('Enter');
+    await expect(summary).not.toContainText('필터');
+    await expect(summary).toBeFocused();
+  });
+
   test('검색 필터에 텍스트를 입력하면 URL에 q 파라미터가 반영된다', async ({
     page,
   }) => {
