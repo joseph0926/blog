@@ -72,6 +72,12 @@ test('현재 절은 제목이 96px 읽는 선을 지날 때만 바뀐다', async
   try {
     await act(async () => root.render(<Guide />));
     expect(container.textContent).toBe('0');
+    // 절 링크로 이동하면 브라우저가 스크롤 위치를 픽셀 단위로 반올림한다.
+    firstTop = 96.484375;
+    await act(async () => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    expect(container.textContent).toBe('1');
     firstTop = 96;
     await act(async () => {
       window.dispatchEvent(new Event('scroll'));
