@@ -263,7 +263,10 @@ export function useSectionDial<T extends HTMLElement>(
     const offsetOf = (id: string, line: number) => {
       if (!id) return -Infinity;
       const anchor = document.getElementById(id);
-      return anchor ? anchor.getBoundingClientRect().top - line : Infinity;
+      if (!anchor) return Infinity;
+      const top = anchor.getBoundingClientRect().top;
+      // 절 링크로 이동할 때 스크롤은 정수 픽셀에 멈춰도 제목 좌표에는 소수점이 남는다.
+      return (optionsRef.current.showAll ? Math.round(top) : top) - line;
     };
 
     const render = () => {
