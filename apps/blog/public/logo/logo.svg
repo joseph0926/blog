@@ -1,12 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 80 80">
-  <title>KYH</title>
-  <circle cx="40" cy="40" r="39" fill="#100f0e" stroke="#f6f3ea" stroke-width="2"/>
-  <path d="M18 20a30 30 0 0 1 44 0M18 60a30 30 0 0 0 44 0" fill="none" stroke="#f6f3ea" stroke-width="2.5" stroke-linecap="round"/>
-  <g fill="#f6f3ea">
-    <path d="M7 27h8v10l6-7 4 7-4 4 14 14H24l-9-10v10H7Z"/>
-    <path d="M23 27h8q0 6 9 14 9-8 9-14h8q0 7-5 12l-7.5 8v8h-9v-8L28 39q-5-5-5-12Z"/>
-    <path d="M49 46l9-10v2h7V27h8v28h-8V45h-7v10h-9Z"/>
-  </g>
-  <circle cx="40" cy="27" r="8" fill="#f64a1a"/>
-  <circle cx="40" cy="27" r="1.8" fill="#100f0e"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 108 108" fill="#f64a1a">
+  <title>김영훈의 ㅎ</title>
+  <path d="M32 6Q52 7 68 3L73 2L75 4L71 17Q54 21 31 20L29 14Z"/>
+  <path d="M11 27Q53 33 94 18L97 19L94 35Q79 41 49 41L24 43L10 42L9 33Z"/>
+  <path fill-rule="evenodd" d="M51 48C69 48 81 58 82 76C81 93 68 105 51 105C35 105 21 94 20 77C20 62 35 48 51 48ZM52 66C46 66 41 71 41 77C41 83 45 87 51 87C58 87 62 82 62 76C62 70 58 66 52 66Z"/>
 </svg>
