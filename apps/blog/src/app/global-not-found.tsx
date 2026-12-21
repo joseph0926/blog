@@ -1,9 +1,18 @@
 import { Button } from '@joseph0926/ui/components/button';
 import Link from 'next/link';
+import { SiteDocument } from '@/app/site-document';
 import { Constellation } from '@/components/studio/constellation';
 import { studio } from '@/components/studio/enabled';
 
-export default function NotFound() {
+export default function GlobalNotFound() {
+  return (
+    <SiteDocument locale="ko">
+      <NotFound />
+    </SiteDocument>
+  );
+}
+
+function NotFound() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
       {studio && (
