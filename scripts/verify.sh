@@ -88,11 +88,13 @@ trap check_worktree EXIT
 run_content() {
   "$pnpm_bin" --filter @joseph0926/blog validate:content
   "$pnpm_bin" --filter @joseph0926/blog test:content-validator
+  node --test scripts/search-report.node-test.mjs apps/blog/scripts/validate-search.node-test.mjs
 }
 
 run_product() {
   "$pnpm_bin" --filter @joseph0926/blog lint
   "$pnpm_bin" --filter @joseph0926/blog format:check
+  "$pnpm_bin" --filter @joseph0926/blog exec next typegen
   "$pnpm_bin" type-check
   "$pnpm_bin" --filter @joseph0926/blog test:ci
 }
@@ -114,6 +116,7 @@ esac
 
 if [[ "$stage" == 'final' ]]; then
   "$pnpm_bin" build
+  node apps/blog/scripts/validate-search.mjs
 fi
 
 printf 'Verification passed without Git-visible worktree changes.\n'
