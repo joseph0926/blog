@@ -292,27 +292,27 @@ test('소개 첫 화면에서 경력으로 이동하고 PR 원문을 열 수 있
   );
 });
 
-test('검색에 남는 글은 같은 링크를 유지하고 더 많은 글도 불러온다', async ({
+test('검색에 남는 글은 같은 링크를 유지하고 검색을 지우면 전체 목록이 돌아온다', async ({
   page,
 }) => {
   await page.goto('/ko/blog');
-  const links = page.locator('a[href*="/post/"]');
+  const links = page.locator('ul[aria-busy] a[href*="/post/"]');
   await expect(links.first()).toBeVisible();
   const retainedLink = page.locator(
     'a[href="/post/2026-10-03-ai-build-it-instead-of-ideas"]',
   );
   await expect(retainedLink).toBeVisible();
   const originalElement = await retainedLink.elementHandle();
-  const count = await links.count();
-  await page.evaluate(() =>
-    scrollTo({
-      top: document.documentElement.scrollHeight,
-      behavior: 'instant',
-    }),
-  );
-  await expect.poll(() => links.count()).toBeGreaterThan(count);
-  await page.locator('#blog-search').fill('AI');
+  const titles = await links.allTextContents();
+  const search = page.locator('#blog-search');
+  // 첫 응답에 글이 보인 뒤 검색 단축키까지 동작할 때 입력한다.
+  await expect(async () => {
+    await page.keyboard.press('/');
+    await expect(search).toBeFocused({ timeout: 300 });
+  }).toPass({ timeout: 5000 });
+  await search.fill('AI');
   await expect(page).toHaveURL(/q=AI/);
+  await expect.poll(() => links.count()).toBeLessThan(titles.length);
   await expect(
     page.getByRole('status').filter({ hasText: /글 \d+개/ }),
   ).toBeVisible();
@@ -322,4 +322,7 @@ test('검색에 남는 글은 같은 링크를 유지하고 더 많은 글도 �
       originalElement,
     ),
   ).toBe(true);
+  await search.clear();
+  await expect(page).toHaveURL(/\/blog$/);
+  await expect(links).toHaveText(titles);
 });

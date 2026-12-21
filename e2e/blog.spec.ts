@@ -1,4 +1,54 @@
 import { expect, test } from '@playwright/test';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+test.describe('스크립트 없이 전체 글 탐색', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const prefix of ['', '/en']) {
+    test(`${prefix}/blog 첫 응답에 같은 언어의 모든 글이 한 번씩 표시된다`, async ({
+      page,
+    }) => {
+      const slugs = readdirSync(join(__dirname, '../apps/blog/src/mdx'))
+        .filter((name) => name.endsWith('.mdx') && !name.endsWith('.en.mdx'))
+        .map((name) => name.slice(0, -4));
+      await page.goto(`${prefix}/blog`);
+      const origin = 'https://www.joseph0926.com';
+      await expect(page.locator('html')).toHaveAttribute(
+        'lang',
+        prefix ? 'en' : 'ko',
+      );
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        `${origin}${prefix}/blog`,
+      );
+      for (const language of ['ko', 'en', 'x-default']) {
+        await expect(
+          page.locator(`link[rel="alternate"][hreflang="${language}"]`),
+        ).toHaveAttribute(
+          'href',
+          `${origin}${language === 'en' ? '/en' : ''}/blog`,
+        );
+      }
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        /^index, follow$/,
+      );
+      const links = page.locator('ul[aria-busy] a:visible');
+      await expect(links).toHaveCount(slugs.length);
+      const paths = await links.evaluateAll((items) =>
+        items.map((item) =>
+          decodeURIComponent(
+            new URL((item as HTMLAnchorElement).href).pathname,
+          ),
+        ),
+      );
+      expect(paths.sort()).toEqual(
+        slugs.map((slug) => `${prefix}/post/${slug}`).sort(),
+      );
+    });
+  }
+});
 
 test.describe('블로그 목록', () => {
   test('블로그 목록 페이지가 렌더링된다', async ({ page }) => {
