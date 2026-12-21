@@ -8,36 +8,30 @@ import { proxy } from '@/proxy';
 const origin = 'https://www.joseph0926.com';
 const post = '/post/2026-12-15-why-i-removed-lastframe';
 
-describe('글 주소에 따른 언어 선택', () => {
-  it.each([
-    ['해외에서 접속해도', { 'x-vercel-ip-country': 'US' }],
-    ['영어를 선택한 적이 있어도', { cookie: 'NEXT_LOCALE=en' }],
-  ] as const)('%s 한국어 글은 한국어로 열린다', async (_, headers) => {
-    const response = await proxy(new NextRequest(origin + post, { headers }));
+describe.each(['/', '/blog?year=2026', '/about', post])(
+  '%s 주소에 따른 언어 선택',
+  (path) => {
+    it.each([
+      ['해외에서 접속해도', { 'x-vercel-ip-country': 'US' }],
+      ['영어를 선택한 적이 있어도', { cookie: 'NEXT_LOCALE=en' }],
+    ] as const)('%s 한국어 주소는 한국어로 열린다', (_, headers) => {
+      const response = proxy(new NextRequest(origin + path, { headers }));
 
-    expect(getRedirectUrl(response)).toBeNull();
-    expect(getRewrittenUrl(response)).toBe(`${origin}/ko${post}`);
-  });
-
-  it('한국어를 선택한 적이 있어도 영어 글은 영어로 열린다', async () => {
-    const request = new NextRequest(`${origin}/en${post}`, {
-      headers: { cookie: 'NEXT_LOCALE=ko' },
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(getRewrittenUrl(response)).toBe(
+        origin + '/ko' + (path === '/' ? '' : path),
+      );
     });
-    const response = await proxy(request);
 
-    expect(getRedirectUrl(response)).toBeNull();
-    expect(getRewrittenUrl(response) ?? request.url).toBe(request.url);
-  });
+    it('한국어를 선택한 적이 있어도 영어 주소는 영어로 열린다', () => {
+      const url = origin + '/en' + (path === '/' ? '' : path);
+      const request = new NextRequest(url, {
+        headers: { cookie: 'NEXT_LOCALE=ko' },
+      });
+      const response = proxy(request);
 
-  it.each([
-    ['/', { 'x-vercel-ip-country': 'US' }, '/en'],
-    ['/blog', { cookie: 'NEXT_LOCALE=en' }, '/en/blog'],
-  ] as const)(
-    '%s에서는 언어 자동 전환을 유지한다',
-    async (path, headers, target) => {
-      const response = await proxy(new NextRequest(origin + path, { headers }));
-
-      expect(getRedirectUrl(response)).toBe(origin + target);
-    },
-  );
-});
+      expect(getRedirectUrl(response)).toBeNull();
+      expect(getRewrittenUrl(response) ?? request.url).toBe(url);
+    });
+  },
+);
