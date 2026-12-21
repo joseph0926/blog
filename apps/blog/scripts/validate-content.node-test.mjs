@@ -24,8 +24,8 @@ const frontmatter = ({
   thumbnail = '/post/example.webp',
 }) => `---
 slug: '${slug}'
-title: 'Title'
-description: 'Description'
+title: 'Title ${slug}'
+description: 'Description ${slug}'
 date: '2026-08-28'
 tags: ${tags}
 thumbnail: '${thumbnail}'
@@ -45,6 +45,7 @@ const createFixture = () => {
     path.join(appRoot, 'src/mdx/component-registry.ts'),
     'export const MDX_COMPONENT_LOADERS = {\n  Demo: async () => null,\n};\n',
   );
+  fs.writeFileSync(path.join(appRoot, 'src/mdx/related-posts.json'), '{}');
   return appRoot;
 };
 
@@ -125,6 +126,24 @@ test('빈 baseline에서 현재 hash를 가진 locale pair를 허용한다', () 
   const result = validateFixture(appRoot, emptyBaseline());
 
   assert.deepEqual(result.errors, []);
+});
+
+test('같은 언어에서 공백과 대소문자만 다른 제목과 설명을 거부한다', () => {
+  const appRoot = createFixture();
+  writePair({ appRoot, slug: 'first' });
+  writePair({ appRoot, slug: 'second' });
+  const file = path.join(appRoot, 'src/mdx/second.en.mdx');
+  fs.writeFileSync(
+    file,
+    fs
+      .readFileSync(file, 'utf8')
+      .replace('Title second', 'TITLE  first')
+      .replace('Description second', ' description first '),
+  );
+  const { errors } = validateFixture(appRoot, emptyBaseline());
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /second.en.mdx.*title.*first.en.mdx/);
+  assert.match(errors[1], /second.en.mdx.*description.*first.en.mdx/);
 });
 
 test('오래된 sourceHash를 거부한다', () => {
@@ -382,4 +401,27 @@ test('locale pair가 빠지면 거부한다', () => {
     result.errors.some((error) => error.includes('locale pair')),
     true,
   );
+});
+
+test('관련 글은 두 언어가 공유하며 없는 글, 자신, 중복과 잘못된 형식을 거부한다', () => {
+  const appRoot = createFixture();
+  const first = '2026-08-28-first';
+  const second = '2026-08-29-second';
+  writePair({ appRoot, slug: first });
+  writePair({ appRoot, slug: second });
+
+  function check(related) {
+    fs.writeFileSync(
+      path.join(appRoot, 'src/mdx/related-posts.json'),
+      JSON.stringify(related),
+    );
+    return validateFixture(appRoot, emptyBaseline()).errors;
+  }
+
+  assert.deepEqual(check({ [first]: [second] }), []);
+  assert.match(check({ missing: [first] }).join(), /원문 'missing'/);
+  assert.match(check({ [first]: ['missing'] }).join(), /관련 글 'missing'/);
+  assert.match(check({ [first]: [first] }).join(), /자기 자신/);
+  assert.match(check({ [first]: [second, second] }).join(), /중복/);
+  assert.match(check({ [first]: second }).join(), /문자열 배열/);
 });
