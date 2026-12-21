@@ -250,6 +250,19 @@ export const getAllPostSlugs = async (): Promise<string[]> => {
   return slugs;
 };
 
+export async function getKoreanPostSources() {
+  const variants = await readVariantMap();
+  const sources = [];
+  for (const { slug, files } of variants.values()) {
+    if (!files.ko) continue;
+    const file = path.join(mdxDir, files.ko);
+    sources.push(
+      fs.promises.readFile(file, 'utf8').then((source) => ({ slug, source })),
+    );
+  }
+  return Promise.all(sources);
+}
+
 const getAllPostMeta = async (locale: AppLocale): Promise<PostMeta[]> => {
   const end = perfTimer('mdx:getAllPostMeta');
   const map = await readVariantMap();
