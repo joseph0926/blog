@@ -1,7 +1,10 @@
 import { notFound } from 'next/navigation';
 import { NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
+import { SiteDocument } from '@/app/site-document';
 import { appLocales, isAppLocale } from '@/i18n/routing';
+
+export { metadata } from '@/app/site-document';
 
 const messageLoaders = {
   ko: () => import('../../../messages/ko.json'),
@@ -29,8 +32,10 @@ export default async function LocaleLayout({
   const messages = (await messageLoaders[locale]()).default;
 
   return (
-    <NextIntlClientProvider key={locale} locale={locale} messages={messages}>
-      {children}
-    </NextIntlClientProvider>
+    <SiteDocument locale={locale}>
+      <NextIntlClientProvider key={locale} locale={locale} messages={messages}>
+        {children}
+      </NextIntlClientProvider>
+    </SiteDocument>
   );
 }
