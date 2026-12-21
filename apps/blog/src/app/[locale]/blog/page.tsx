@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { Suspense } from 'react';
 import { BlogListServer } from '@/components/blog/blog-list.server';
 import { Container } from '@/components/ui/container';
 import { isAppLocale } from '@/i18n/routing';
@@ -14,8 +13,7 @@ import { parsePostListFilter } from '@/lib/post-query';
 import { commonOpenGraph } from '@/meta/open-graph';
 import { pageRobots } from '@/meta/robots';
 
-// 필터(?category/?q/?year)별 server prefetch를 위해 searchParams를 읽으므로
-// 이 라우트는 의도적으로 dynamic이다(필터 URL도 SSR + 크롤 가능).
+// 검색과 필터를 적용한 글 링크를 첫 응답에 모두 담는다.
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({
@@ -98,30 +96,7 @@ export default async function BlogPage({
 
   return (
     <Container as="section" size="lg" className="relative min-h-[70vh]">
-      <Suspense
-        fallback={
-          <div
-            className="mx-auto max-w-[960px] space-y-6 py-6 sm:py-10"
-            role="status"
-            aria-busy="true"
-          >
-            <div className="space-y-4">
-              <div className="skeleton-shimmer h-9 w-full max-w-xl rounded-sm" />
-              <div className="skeleton-shimmer h-4 w-full max-w-md rounded-sm" />
-              <div className="skeleton-shimmer mt-8 h-10 w-full rounded-sm" />
-              {Array.from({ length: 4 }).map((_, idx) => (
-                <div key={idx} className="space-y-3 py-5">
-                  <div className="skeleton-shimmer h-6 w-4/5 rounded-sm" />
-                  <div className="skeleton-shimmer h-4 w-full rounded-sm" />
-                  <div className="skeleton-shimmer h-3 w-40 rounded-sm" />
-                </div>
-              ))}
-            </div>
-          </div>
-        }
-      >
-        <BlogListServer locale={safeLocale} filter={filter} />
-      </Suspense>
+      <BlogListServer locale={safeLocale} filter={filter} />
     </Container>
   );
 }

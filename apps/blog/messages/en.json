@@ -67,11 +67,7 @@
     "emptyArchivePosts": "No more posts in the archive.",
     "postsLoaded": "{count} posts loaded.",
     "loading": "Loading",
-    "loadMore": "Load more",
-    "loadMoreAria": "Load more posts",
     "readTime": "{minutes} min read",
-    "loadPostsError": "Could not load posts.",
-    "retry": "Retry",
     "filters": "Topics and year",
     "paths": "Reading paths"
   },

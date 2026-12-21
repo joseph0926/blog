@@ -67,11 +67,7 @@
     "emptyArchivePosts": "아카이브에 더 보여줄 글이 없습니다.",
     "postsLoaded": "{count}개의 글을 불러왔습니다.",
     "loading": "로딩 중",
-    "loadMore": "더 보기",
-    "loadMoreAria": "더 많은 글 불러오기",
     "readTime": "{minutes}분 읽기",
-    "loadPostsError": "글을 불러오지 못했습니다.",
-    "retry": "다시 시도",
     "filters": "주제와 연도",
     "paths": "추천 분류"
   },

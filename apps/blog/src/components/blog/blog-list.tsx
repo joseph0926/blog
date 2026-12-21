@@ -10,7 +10,6 @@ import {
   SelectValue,
 } from '@joseph0926/ui/components/select';
 import { cn } from '@joseph0926/ui/lib/utils';
-import { keepPreviousData } from '@tanstack/react-query';
 import { format, type Locale } from 'date-fns';
 import { enUS, ko } from 'date-fns/locale';
 import { ChevronDown, Search, X } from 'lucide-react';
@@ -31,12 +30,14 @@ import { studio } from '@/components/studio/enabled';
 import { SelectionMark } from '@/components/studio/selection-mark';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import type { AppLocale } from '@/i18n/routing';
-import { getPostsQueryInput } from '@/lib/post-query';
-import { trpc } from '@/lib/trpc';
+import type { PostListFilter } from '@/lib/post-query';
 import type { PostResponse, TagResponse } from '@/types/post.type';
 
 type BlogListProps = {
   tags: TagResponse[];
+  filter: PostListFilter;
+  posts: PostResponse[];
+  availableYears: string[];
 };
 
 const priorityTagNames = [
@@ -66,53 +67,26 @@ const tagLabelMap: Record<string, string> = {
 const getTagLabel = (tagName: string) =>
   tagLabelMap[tagName.toLowerCase()] ?? tagName;
 
-const inkLink =
-  'press text-accent-ink hover:text-accent-ink-hover focus-visible:ring-ring decoration-accent-ink/40 hover:decoration-accent-ink-hover inline-flex items-center gap-2 rounded-sm text-sm font-medium underline decoration-1 underline-offset-[6px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-offset-4 focus-visible:outline-none';
-
-export const BlogList = ({ tags }: BlogListProps) => {
+export const BlogList = ({
+  tags,
+  posts,
+  availableYears,
+  filter,
+}: BlogListProps) => {
   const t = useTranslations('blog');
   const locale = useLocale() as AppLocale;
   const dateLocale = locale === 'ko' ? ko : enUS;
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const category = searchParams.get('category') ?? undefined;
-  const search = searchParams.get('q') ?? undefined;
-  const queryInput = getPostsQueryInput(locale, {
-    category,
-    search,
-    year: searchParams.get('year') ?? undefined,
-  });
-  const { year } = queryInput.filter;
+  const { category, search, year } = filter;
   // 목록에서 직접 입력하는 동안만 초안을 둔다. 전체 글 검색과 뒤로 가기는 주소를 따른다.
   const [draft, setDraft] = useState<string | null>(null);
   const searchQuery = draft ?? search ?? '';
   const summaryRef = useRef<HTMLElement>(null);
   const topicRef = useRef<HTMLButtonElement>(null);
   const yearRef = useRef<HTMLButtonElement>(null);
-  const divRef = useRef<HTMLDivElement>(null);
 
-  const {
-    data,
-    isError,
-    isFetching,
-    isFetchingNextPage,
-    isPlaceholderData,
-    hasNextPage,
-    fetchNextPage,
-    refetch,
-  } = trpc.post.getPosts.useInfiniteQuery(queryInput, {
-    getNextPageParam: (lastPage) => lastPage.nextCursor,
-    staleTime: 1000 * 60 * 5,
-    placeholderData: keepPreviousData,
-  });
-
-  const posts = useMemo(
-    () => data?.pages.flatMap((page) => page.posts) ?? [],
-    [data],
-  );
-  const totalCount = data?.pages[0]?.totalCount ?? posts.length;
-  const availableYears = data?.pages[0]?.availableYears ?? [];
   const hasActiveFilters = Boolean(category || search || year);
   const activeFilterCount =
     Number(Boolean(category)) + Number(Boolean(search)) + Number(Boolean(year));
@@ -273,44 +247,6 @@ export const BlogList = ({ tags }: BlogListProps) => {
     [t],
   );
 
-  const handleIntersection = useCallback(
-    (entries: IntersectionObserverEntry[]) => {
-      const [entry] = entries;
-      if (
-        entry.isIntersecting &&
-        hasNextPage &&
-        !isFetching &&
-        !isPlaceholderData
-      ) {
-        fetchNextPage();
-      }
-    },
-    [hasNextPage, isFetching, isPlaceholderData, fetchNextPage],
-  );
-
-  useEffect(() => {
-    const currentRef = divRef.current;
-    if (!currentRef) return;
-
-    const observer = new IntersectionObserver(handleIntersection, {
-      root: null,
-      rootMargin: '200px',
-      threshold: 0,
-    });
-
-    observer.observe(currentRef);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, [handleIntersection]);
-
-  const handleLoadMore = () => {
-    if (hasNextPage && !isFetching && !isPlaceholderData) {
-      fetchNextPage();
-    }
-  };
-
   return (
     <div
       data-archive={studio || undefined}
@@ -459,11 +395,7 @@ export const BlogList = ({ tags }: BlogListProps) => {
           aria-live="polite"
           aria-atomic="true"
         >
-          {isFetching && !isFetchingNextPage ? (
-            t('loading')
-          ) : (
-            <ResultCount count={totalCount} />
-          )}
+          {isNavigating ? t('loading') : <ResultCount count={posts.length} />}
         </h2>
         {category && (
           <button
@@ -500,18 +432,7 @@ export const BlogList = ({ tags }: BlogListProps) => {
         )}
       </div>
 
-      {isError && (
-        <section className="py-6" role="alert">
-          <h2 className="font-semibold">{t('loadPostsError')}</h2>
-          <Button variant="outline" onClick={() => refetch()} className="mt-3">
-            {t('retry')}
-          </Button>
-        </section>
-      )}
-      {isFetching && posts.length === 0 && (
-        <LoadingRows label={t('loading')} count={4} />
-      )}
-      <ul aria-busy={isFetching && !isFetchingNextPage}>
+      <ul aria-busy={isNavigating}>
         {posts.map((post, index) => (
           <PostRow
             showYear={
@@ -527,7 +448,7 @@ export const BlogList = ({ tags }: BlogListProps) => {
           />
         ))}
       </ul>
-      {!isError && !isFetching && posts.length === 0 && (
+      {!isNavigating && posts.length === 0 && (
         <section className="py-12 text-center">
           <Search
             aria-hidden="true"
@@ -553,20 +474,6 @@ export const BlogList = ({ tags }: BlogListProps) => {
             </Button>
           )}
         </section>
-      )}
-      {hasNextPage && <div className="h-1" ref={divRef} aria-hidden="true" />}
-      {isFetchingNextPage && <LoadingRows label={t('loading')} count={2} />}
-      {hasNextPage && !isFetchingNextPage && (
-        <button
-          type="button"
-          onClick={handleLoadMore}
-          disabled={isFetching || isPlaceholderData}
-          aria-label={t('loadMoreAria')}
-          className={cn(inkLink, 'mt-6 min-h-11 disabled:opacity-50')}
-        >
-          {t('loadMore')}
-          <ChevronDown aria-hidden="true" className="size-4" />
-        </button>
       )}
     </div>
   );
@@ -678,19 +585,5 @@ function PostRow({
         </p>
       </PostLink>
     </li>
-  );
-}
-
-function LoadingRows({ label, count }: { label: string; count: number }) {
-  return (
-    <div role="status" aria-label={label}>
-      {Array.from({ length: count }, (_, index) => (
-        <div key={index} className="space-y-3 py-5">
-          <div className="skeleton-shimmer h-6 w-4/5 rounded-sm" />
-          <div className="skeleton-shimmer h-4 w-full rounded-sm" />
-          <div className="skeleton-shimmer h-3 w-40 rounded-sm" />
-        </div>
-      ))}
-    </div>
   );
 }

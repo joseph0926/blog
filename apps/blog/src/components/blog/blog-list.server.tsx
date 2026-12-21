@@ -1,8 +1,11 @@
+import { unstable_cache } from 'next/cache';
 import type { AppLocale } from '@/i18n/routing';
-import { getPostsQueryInput, type PostListFilter } from '@/lib/post-query';
-import { createTRPCContext } from '@/server/trpc/context';
-import { appRouter } from '@/server/trpc/root';
-import { HydrateClient, serverTrpc } from '@/server/trpc/server';
+import {
+  filterPosts,
+  getPostTags,
+  type PostListFilter,
+} from '@/lib/post-query';
+import { getAllPosts } from '@/services/post.service';
 import { BlogList } from './blog-list';
 
 type BlogListServerProps = {
@@ -11,24 +14,12 @@ type BlogListServerProps = {
 };
 
 export async function BlogListServer({ locale, filter }: BlogListServerProps) {
-  const ctx = await createTRPCContext({
-    headers: new Headers(),
-  });
+  const posts = await unstable_cache(
+    () => getAllPosts(locale),
+    ['archive', locale],
+    { tags: [`all-posts-${locale}`], revalidate: 300 },
+  )();
+  const results = filterPosts(posts, filter);
 
-  const { tags } = await appRouter.createCaller(ctx).post.getTags({ locale });
-
-  await serverTrpc.post.getPosts.prefetchInfinite(
-    getPostsQueryInput(locale, filter),
-    {
-      initialCursor: undefined,
-      pages: 1,
-      getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    },
-  );
-
-  return (
-    <HydrateClient>
-      <BlogList tags={tags} />
-    </HydrateClient>
-  );
+  return <BlogList tags={getPostTags(posts)} filter={filter} {...results} />;
 }

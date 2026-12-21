@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { z } from 'zod';
 import { defaultLocale } from '@/i18n/routing';
 import { perfTimer } from '@/lib/perf-log';
+import { filterPosts, getPostTags } from '@/lib/post-query';
 import {
   getAllPosts,
   getPostBySlug as getPostBySlugFromMdx,
@@ -60,40 +61,10 @@ export const postRouter = router({
 
           const allPosts = await getAllPosts(locale);
 
-          let filteredPosts = allPosts;
-
-          if (categoryFilter) {
-            filteredPosts = filteredPosts.filter((post) =>
-              post.tags.some(
-                (tag) => tag.name.toLowerCase() === categoryFilter,
-              ),
-            );
-          }
-
-          if (searchFilter) {
-            filteredPosts = filteredPosts.filter(
-              (post) =>
-                post.title.toLowerCase().includes(searchFilter) ||
-                post.description.toLowerCase().includes(searchFilter),
-            );
-          }
-
-          const availableYears = Array.from(
-            new Set(
-              filteredPosts.map((post) =>
-                new Date(post.createdAt).getFullYear().toString(),
-              ),
-            ),
+          const { posts: filteredPosts, availableYears } = filterPosts(
+            allPosts,
+            filter,
           );
-
-          if (yearFilter) {
-            filteredPosts = filteredPosts.filter(
-              (post) =>
-                new Date(post.createdAt).getFullYear().toString() ===
-                yearFilter,
-            );
-          }
-
           const totalCount = filteredPosts.length;
 
           let startIndex = 0;
@@ -256,20 +227,7 @@ export const postRouter = router({
           cacheHit = false;
 
           const posts = await getAllPosts(locale);
-          const tagCounts = posts.reduce<Map<string, number>>((acc, post) => {
-            post.tags.forEach((tag) => {
-              acc.set(tag.name, (acc.get(tag.name) ?? 0) + 1);
-            });
-            return acc;
-          }, new Map());
-
-          return Array.from(tagCounts.entries())
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([tag, count]) => ({
-              id: tag,
-              name: tag,
-              count,
-            }));
+          return getPostTags(posts);
         },
         ['tags', `locale:${locale}`],
         {
