@@ -19,7 +19,7 @@ const SLUG_MISMATCH_KEYS = ['actual', 'expected', 'fileHash', 'path'];
 
 const toPosix = (value) => value.split(path.sep).join('/');
 
-const getSlugVariant = (fileName) => {
+export const getSlugVariant = (fileName) => {
   if (fileName.endsWith('.en.mdx')) {
     return { slug: fileName.slice(0, -'.en.mdx'.length), locale: 'en' };
   }
@@ -188,6 +188,53 @@ const addAbsoluteAssetReferences = (content, references) => {
   }
 };
 
+function validateRelatedPosts(mdxDir, variants, errors) {
+  const file = 'related-posts.json';
+  let related;
+  try {
+    related = JSON.parse(fs.readFileSync(path.join(mdxDir, file), 'utf8'));
+  } catch (error) {
+    errors.push(`${file} 파일을 읽을 수 없습니다. ${error.message}`);
+    return;
+  }
+
+  if (!related || typeof related !== 'object' || Array.isArray(related)) {
+    errors.push(`${file}에는 글별로 관련 글 목록을 지정해야 합니다.`);
+    return;
+  }
+
+  for (const [slug, targets] of Object.entries(related)) {
+    if (!variants.has(slug)) {
+      errors.push(`${file}에 지정한 원문 '${slug}'을 찾을 수 없습니다.`);
+    }
+    if (
+      !Array.isArray(targets) ||
+      targets.some((id) => typeof id !== 'string')
+    ) {
+      errors.push(
+        `${file}에서 '${slug}'의 관련 글은 문자열 배열이어야 합니다.`,
+      );
+      continue;
+    }
+
+    const seen = new Set();
+    for (const target of targets) {
+      if (target === slug) {
+        errors.push(`${file}에서 '${slug}'이 자기 자신을 가리킵니다.`);
+      } else if (!variants.has(target)) {
+        errors.push(
+          `${file}에서 '${slug}'의 관련 글 '${target}'을 찾을 수 없습니다.`,
+        );
+      } else if (seen.has(target)) {
+        errors.push(
+          `${file}에서 '${slug}'의 관련 글 '${target}'이 중복됩니다.`,
+        );
+      }
+      seen.add(target);
+    }
+  }
+}
+
 export function validateContent({
   appRoot,
   repoRoot = path.resolve(appRoot, '../..'),
@@ -221,6 +268,7 @@ export function validateContent({
   const records = new Map();
   const usedComponents = new Set();
   const assetReferences = new Set();
+  const searchFields = new Map();
   const legacyHashes = [];
   const legacySlugs = [];
   const observedLegacyHashes = new Set();
@@ -261,17 +309,27 @@ export function validateContent({
       }
     }
 
-    if (typeof parsed.data.title !== 'string' || !parsed.data.title.trim()) {
-      errors.push(`${repoPath}: title은 비어 있지 않은 문자열이어야 합니다.`);
-    }
-
-    if (
-      typeof parsed.data.description !== 'string' ||
-      !parsed.data.description.trim()
-    ) {
-      errors.push(
-        `${repoPath}: description은 비어 있지 않은 문자열이어야 합니다.`,
-      );
+    for (const field of ['title', 'description']) {
+      const value = parsed.data[field];
+      if (typeof value !== 'string' || !value.trim()) {
+        errors.push(
+          `${repoPath}: ${field}은 비어 있지 않은 문자열이어야 합니다.`,
+        );
+        continue;
+      }
+      const normalized = value
+        .normalize()
+        .trim()
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+      const key = `${variant.locale}:${field}:${normalized}`;
+      if (searchFields.has(key)) {
+        errors.push(
+          `${repoPath}: ${field} 값이 ${searchFields.get(key)}와 중복됩니다.`,
+        );
+      } else {
+        searchFields.set(key, repoPath);
+      }
     }
 
     if (
@@ -328,6 +386,8 @@ export function validateContent({
     }
     addAbsoluteAssetReferences(prose, assetReferences);
   }
+
+  validateRelatedPosts(mdxDir, variants, errors);
 
   for (const [slug, entry] of variants) {
     if (!entry.ko || !entry.en) {
@@ -434,7 +494,7 @@ export function validateContent({
 
 const usage = `Usage: node scripts/validate-content.mjs
 
-Validates the full MDX corpus, legacy baseline, locale pairs, sourceHash, public assets and runtime components.
+Validates the full MDX corpus, related posts, legacy baseline, locale pairs, sourceHash, public assets and runtime components.
 The command never modifies content.`;
 
 function run() {

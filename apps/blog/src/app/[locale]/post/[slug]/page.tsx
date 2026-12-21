@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { Suspense } from 'react';
 import {
   SectionDial,
   type SectionDialItem,
@@ -14,6 +13,7 @@ import {
 } from '@/components/post/post-header';
 import { PostLink } from '@/components/post/post-navigation';
 import { extractPostToc } from '@/components/post/post-toc';
+import { RelatedPosts } from '@/components/post/related-posts';
 import { studio } from '@/components/studio/enabled';
 import { type AppLocale, appLocales, isAppLocale } from '@/i18n/routing';
 import {
@@ -297,18 +297,13 @@ export default async function PostPage({
             </details>
           )}
           <article className="post-prose prose prose-neutral dark:prose-invert prose-headings:font-serif prose-headings:text-foreground prose-p:text-foreground/85 prose-p:leading-[1.75] prose-li:leading-[1.75] prose-a:text-accent-ink prose-a:font-medium prose-a:underline prose-a:decoration-accent-ink/40 prose-a:underline-offset-4 hover:prose-a:decoration-accent-ink prose-strong:text-foreground prose-ul:my-6 prose-ol:my-6 prose-li:my-2 prose-li:marker:text-muted-foreground prose-hr:border-rule prose-th:border-rule prose-td:border-rule prose-img:rounded-[4px] mx-auto w-full max-w-none py-12 text-[17px] sm:w-[85%] [&_:not(pre)>code]:break-words [&_pre_code]:break-words [&_pre_code]:whitespace-pre-wrap [&_td]:break-words [&_td]:whitespace-normal [&_td_code]:break-all [&_td_code]:whitespace-normal [&_th]:break-words">
-            <Suspense
-              fallback={
-                <div className="skeleton-shimmer h-[52vh] rounded-[4px]" />
-              }
-            >
-              <PostContent
-                locale={safeLocale}
-                source={postSource.source}
-                title={postMeta.title}
-              />
-            </Suspense>
+            <PostContent
+              locale={safeLocale}
+              source={postSource.source}
+              title={postMeta.title}
+            />
           </article>
+          <RelatedPosts slug={slug} posts={posts} locale={safeLocale} />
           <PostAdjacentNavigation
             previousPost={previousPost}
             nextPost={nextPost}
