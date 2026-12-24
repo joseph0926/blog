@@ -28,7 +28,6 @@
 }
 .deck canvas {
   touch-action: pan-y;
-  filter: drop-shadow(0 2rem 1.3rem #35221d40) drop-shadow(0 5px 5px #1b0a0636);
 }
 .deck button {
   position: absolute;
@@ -154,23 +153,23 @@
   color: var(--type);
   padding: clamp(5.5rem, 11svh, 8rem) clamp(1.5rem, 3.5vw, 4rem)
     clamp(2rem, 6svh, 5rem);
-  --stock: #ff5627;
-  --type: #21140c;
+  --stock: var(--print);
+  --type: #ffffff;
   --foreground: var(--type);
   --muted-foreground: var(--type);
   --accent-ink: var(--type);
 }
 [data-work='1'] {
-  --stock: #c6df46;
-  --type: #181a0d;
+  --stock: var(--print-pale);
+  --type: #111111;
 }
 [data-work='2'] {
-  --stock: #eeb6cc;
-  --type: #231613;
+  --stock: var(--print-deep);
+  --type: #ffffff;
 }
 [data-work='3'] {
-  --stock: #1d1b17;
-  --type: #fff5dc;
+  --stock: #ffffff;
+  --type: var(--print-deep);
 }
 .work-print {
   position: absolute;
@@ -328,9 +327,6 @@
   vertical-align: top;
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-work] {
-    transition: background-color 0.4s;
-  }
   [data-work] li[data-current='true'] {
     animation: ink-pass 0.4s ease-out;
   }

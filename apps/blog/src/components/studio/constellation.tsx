@@ -65,11 +65,7 @@ export function Constellation({ shape }: { shape: Shape }) {
         s = Math.sin(tilt);
       ctx.clearRect(0, 0, w, h);
       const scale = shape === 'lost' ? Math.min(w, h) * 0.46 : w * 0.48;
-      const color = ctx.createLinearGradient(0, h, w, 0);
-      color.addColorStop(0, '#fb4c19');
-      color.addColorStop(0.5, getComputedStyle(node).color);
-      color.addColorStop(1, '#fa6421');
-      ctx.fillStyle = color;
+      ctx.fillStyle = getComputedStyle(node).color;
       for (const [px, py, pz] of points) {
         const z = pz * cos - px * sin;
         const depth = 1 / (1 - (z * c + py * s) * 0.32);
@@ -100,7 +96,9 @@ export function Constellation({ shape }: { shape: Shape }) {
       schedule();
     });
     const theme = new MutationObserver(schedule);
-    theme.observe(document.documentElement, { attributeFilter: ['class'] });
+    theme.observe(document.documentElement, {
+      attributeFilter: ['class'],
+    });
     resize.observe(node);
     visibility.observe(node);
     window.addEventListener('pointermove', move);

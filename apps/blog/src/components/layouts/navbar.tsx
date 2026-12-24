@@ -9,7 +9,6 @@ import {
 } from '@joseph0926/ui/components/sheet';
 import { cn } from '@joseph0926/ui/lib/utils';
 import { Menu } from 'lucide-react';
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { studio } from '@/components/studio/enabled';
@@ -44,7 +43,7 @@ export const Navbar = () => {
         href="/"
         className="focus-visible:ring-ring -ml-2 inline-flex items-baseline gap-2 rounded-sm px-2 py-1 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none"
       >
-        {studio && <Image src="/logo/logo.svg" alt="" width={32} height={32} />}
+        {studio && <span className="studio-logo" aria-hidden="true" />}
         <span className="text-foreground font-serif text-[17px] font-semibold tracking-[-0.01em]">
           {t('brandName')}
         </span>

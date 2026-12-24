@@ -80,7 +80,7 @@ export function WorkPrint({ id }: { id: string }) {
             cx="219"
             cy="204"
             r="67"
-            fill="#ff5627"
+            fill="var(--print)"
             stroke="var(--stock)"
             strokeWidth="7"
           />

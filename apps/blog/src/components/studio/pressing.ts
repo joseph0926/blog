@@ -1,10 +1,8 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-const ink = '#161510',
-  paper = '#fff5d9',
-  orange = '#fe4b17';
-const inks = [orange, '#bad833', '#e9a9ce', '#306ac8', '#ffba13', '#3db798'];
+const ink = '#111111';
+const paper = '#ffffff';
 const tau = 2 * Math.PI;
 
 function print(size: number) {
@@ -31,9 +29,8 @@ function circle(
 }
 
 // 여섯 장의 인쇄판을 같은 좌표에 그려 앞 표지와 색인에서 순서가 이어진다.
-function jacket(index: number) {
+function jacket(index: number, color: string, ink: string) {
   const { texture, ctx } = print(1024);
-  const color = inks[index];
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 1024, 1024);
   ctx.save();
@@ -48,7 +45,7 @@ function jacket(index: number) {
         ctx.ellipse(209, 0, 217, 21, 0.37, 0, tau);
         ctx.fill();
       }
-      circle(ctx, 0, 0, 108, paper);
+      circle(ctx, 0, 0, 108, color);
       circle(ctx, 0, 0, 40, ink);
       break;
     case 1:
@@ -82,7 +79,7 @@ function jacket(index: number) {
             i * 119 - 357,
             j * 119 - 357,
             10 + 49 * Math.abs(Math.cos((i - j) * 0.52)),
-            paper,
+            ink,
           );
         }
       break;
@@ -115,16 +112,6 @@ function jacket(index: number) {
   ctx.fillText('FRONTEND JOURNAL', 46, 978);
   ctx.fillText('STEREO', 872, 978);
   for (let i = 0; i < 39; i++) ctx.fillRect(416 + i * 5, 951, (i * 3) % 5, 29);
-  // 잉크 입자는 같은 표지를 다시 열어도 변하지 않는다.
-  for (let i = 0; i < 43000; i++) {
-    ctx.fillStyle = i % 2 ? '#fff6de2b' : '#140f071a';
-    ctx.fillRect(
-      (i * 733) % 1024,
-      Math.floor(i * 47.129 + i * i * 0.00067) % 1024,
-      2,
-      2,
-    );
-  }
   return texture;
 }
 
@@ -133,18 +120,18 @@ function grooves() {
   const gloss = ctx.createConicGradient(0, 512, 512);
   for (let i = 0; i < 2; i++) {
     const start = i * 0.5;
-    gloss.addColorStop(start, '#10100f');
-    gloss.addColorStop(start + 0.065, '#1b191a');
-    gloss.addColorStop(start + 0.13, '#565552');
-    gloss.addColorStop(start + 0.16, '#333234');
-    gloss.addColorStop(start + 0.24, '#111112');
-    gloss.addColorStop(start + 0.42, '#1e1f22');
+    gloss.addColorStop(start, '#101010');
+    gloss.addColorStop(start + 0.065, '#1b1b1b');
+    gloss.addColorStop(start + 0.13, '#555555');
+    gloss.addColorStop(start + 0.16, '#333333');
+    gloss.addColorStop(start + 0.24, '#111111');
+    gloss.addColorStop(start + 0.42, '#202020');
   }
-  gloss.addColorStop(1, '#10100f');
+  gloss.addColorStop(1, '#101010');
   ctx.fillStyle = gloss;
   ctx.fillRect(0, 0, 1024, 1024);
   for (let r = 155; r < 512; r += 3) {
-    ctx.strokeStyle = r % 84 < 4 ? '#e1e0df82' : '#06060999';
+    ctx.strokeStyle = r % 84 < 4 ? '#e0e0e082' : '#06060699';
     ctx.lineWidth = r % 84 < 4 ? 2 : 1.4;
     ctx.beginPath();
     ctx.arc(512, 512, r, 0, tau);
@@ -153,9 +140,9 @@ function grooves() {
   return texture;
 }
 
-function label(index: number) {
+function label(index: number, color: string) {
   const { texture, ctx } = print(512);
-  circle(ctx, 256, 256, 256, inks[index]);
+  circle(ctx, 256, 256, 256, color);
   circle(ctx, 256, 256, 189, paper);
   ctx.fillStyle = ink;
   ctx.textAlign = 'center';
@@ -218,37 +205,55 @@ function face(map: T.Texture, r: number, z: number) {
   return mesh;
 }
 
-export function pressRecords(player: boolean, count: number) {
+export function pressRecords(
+  player: boolean,
+  count: number,
+  style: CSSStyleDeclaration,
+) {
+  const accent = style.getPropertyValue('--print').trim();
+  const pale = style.getPropertyValue('--print-pale').trim();
+  const deep = style.getPropertyValue('--print-deep').trim();
+  const light = style.getPropertyValue('--print-light').trim();
+  const covers = [
+    [accent, paper],
+    [pale, ink],
+    [deep, paper],
+    [paper, accent],
+    [light, ink],
+    [ink, pale],
+  ];
   const surface = grooves();
   const textures = [surface];
-  const records = inks.slice(0, player ? 1 : count).map((color, index) => {
-    const root = new T.Group(),
-      vinyl = new T.Group(),
-      cover = new T.Group(),
-      arm = new T.Group();
-    root.add(vinyl, cover, arm);
-    const sticker = label(index);
-    textures.push(sticker);
-    vinyl.add(face(sticker, 0.658, 0.068), face(surface, 2.01, 0.063));
-    disc(vinyl, '#16151b', 0, 0, 0, 2.03, 0.12);
-    if (player) {
-      buildPlayer(root, arm);
-      vinyl.position.set(-0.64, 0.08, 0.59);
-    } else {
-      box(cover, color, 0, 0, 0, 4.23, 4.23, 0.105, 0.018);
-      const artwork = jacket(index);
-      textures.push(artwork);
-      const print = new T.Mesh(
-        new T.PlaneGeometry(4.22, 4.22),
-        new T.MeshBasicMaterial({ map: artwork }),
-      );
-      print.position.z = 0.054;
-      cover.add(print);
-      cover.position.set(-1.07, 0, 0.36);
-      vinyl.position.set(0.98, 0, 0);
-    }
-    return { root, vinyl, cover, arm };
-  });
+  const records = covers
+    .slice(0, player ? 1 : count)
+    .map(([color, pattern], index) => {
+      const root = new T.Group(),
+        vinyl = new T.Group(),
+        cover = new T.Group(),
+        arm = new T.Group();
+      root.add(vinyl, cover, arm);
+      const sticker = label(index, index === 3 ? accent : color);
+      textures.push(sticker);
+      vinyl.add(face(sticker, 0.658, 0.068), face(surface, 2.01, 0.063));
+      disc(vinyl, '#161616', 0, 0, 0, 2.03, 0.12);
+      if (player) {
+        buildPlayer(root, arm, accent, deep);
+        vinyl.position.set(-0.64, 0.08, 0.59);
+      } else {
+        box(cover, color, 0, 0, 0, 4.23, 4.23, 0.105, 0.018);
+        const artwork = jacket(index, color, pattern);
+        textures.push(artwork);
+        const print = new T.Mesh(
+          new T.PlaneGeometry(4.22, 4.22),
+          new T.MeshBasicMaterial({ map: artwork }),
+        );
+        print.position.z = 0.054;
+        cover.add(print);
+        cover.position.set(-1.07, 0, 0.36);
+        vinyl.position.set(0.98, 0, 0);
+      }
+      return { root, vinyl, cover, arm };
+    });
   return {
     records,
     dispose() {
@@ -265,13 +270,18 @@ export function pressRecords(player: boolean, count: number) {
   };
 }
 
-function buildPlayer(root: T.Group, arm: T.Group) {
-  const chrome = '#c5c3b9',
-    black = '#171718';
+function buildPlayer(
+  root: T.Group,
+  arm: T.Group,
+  accent: string,
+  deep: string,
+) {
+  const chrome = '#c4c4c4',
+    black = '#171717';
 
   box(root, black, 0, 0, -0.24, 6.46, 5.2, 0.54, 0.2);
-  box(root, '#ec4316', 0, 0, 0.035, 6.55, 5.32, 0.52, 0.18);
-  box(root, '#fc571d', 0, 0, 0.286, 6.39, 5.17, 0.06, 0.03);
+  box(root, deep, 0, 0, 0.035, 6.55, 5.32, 0.52, 0.18);
+  box(root, accent, 0, 0, 0.286, 6.39, 5.17, 0.06, 0.03);
   disc(root, black, -0.64, 0.08, 0.36, 2.26, 0.1);
   disc(root, chrome, -0.64, 0.08, 0.427, 2.21, 0.07);
   disc(root, black, -0.64, 0.08, 0.477, 2.14, 0.04);
@@ -290,7 +300,7 @@ function buildPlayer(root: T.Group, arm: T.Group) {
   ]);
   const rod = new T.Mesh(
     new T.TubeGeometry(path, 30, 0.073, 14, false),
-    new T.MeshStandardMaterial({ color: '#e5e3df', roughness: 0.23 }),
+    new T.MeshStandardMaterial({ color: '#e3e3e3', roughness: 0.23 }),
   );
   rod.castShadow = true;
   arm.add(rod);
@@ -322,7 +332,7 @@ function buildPlayer(root: T.Group, arm: T.Group) {
   for (let i = 0; i < 3; i++)
     disc(
       root,
-      i === 0 ? '#ffed9e' : black,
+      i === 0 ? paper : black,
       -1.95 + i * 0.18,
       -2.28,
       0.34,

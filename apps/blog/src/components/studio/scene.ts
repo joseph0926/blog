@@ -23,17 +23,19 @@ export function mountScene(
     camera = new T.OrthographicCamera(-4, 4, 3, -3, 0.1, 80);
   camera.position.z = 18;
   const stage = canvas.closest<HTMLElement>('[data-stage]');
+  const count = Number(stage?.dataset.count ?? 1);
   const { records, dispose } = pressRecords(
     player,
-    Number(stage?.dataset.count ?? 1),
+    count,
+    getComputedStyle(canvas),
   );
   for (const record of records) scene.add(record.root);
-  const light = new T.DirectionalLight('#fff6e6', 2.35);
+  const light = new T.DirectionalLight('#ffffff', 2.35);
   light.position.set(-4, 7, 9);
   light.castShadow = player;
   light.shadow.mapSize.set(1024, 1024);
   light.shadow.normalBias = 0.015;
-  scene.add(light, new T.HemisphereLight('#fffdf0', '#d3b8aa', 1.65));
+  scene.add(light, new T.HemisphereLight('#ffffff', '#bcbcbc', 1.65));
   const ray = new T.Raycaster(),
     pointer = new T.Vector2();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

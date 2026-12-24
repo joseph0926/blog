@@ -22,22 +22,13 @@
   min-height: 100svh;
   padding: 3.5rem clamp(1rem, 4vw, 4rem) 1.5rem;
   column-gap: 1rem;
-  --press: #f84b19;
+  --press: var(--accent-ink);
 }
-.edition[data-index='1'] {
-  --press: #abc72b;
+.edition:is([data-index='1'], [data-index='4']) {
+  --press: var(--foreground);
 }
-.edition[data-index='2'] {
-  --press: #c96294;
-}
-.edition[data-index='3'] {
-  --press: #406acf;
-}
-.edition[data-index='4'] {
-  --press: #ffae14;
-}
-.edition[data-index='5'] {
-  --press: #2baf8d;
+.edition:is([data-index='2'], [data-index='5']) {
+  --press: var(--accent-ink-hover);
 }
 .edition-bar,
 .tracklist {
@@ -95,7 +86,7 @@
   position: absolute;
   inset: 50% -7px 0;
   background: var(--press);
-  opacity: 0.76;
+  opacity: 0.25;
   z-index: -1;
   transform: rotate(-3deg);
 }
@@ -114,6 +105,9 @@
 }
 .record-title:hover {
   color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: 0.05em;
+  text-underline-offset: 0.12em;
 }
 .synopsis {
   font-size: clamp(0.96rem, 1.27vw, 1.125rem);
@@ -139,8 +133,9 @@
   margin-top: clamp(1rem, 3svh, 2rem);
 }
 .listen:hover {
-  background: var(--press);
-  color: #151310;
+  background: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .record-art {
   min-width: 0;
@@ -165,7 +160,11 @@
   inset: 0;
   height: 100%;
   width: 100%;
-  filter: drop-shadow(0 1.45rem 1rem #1c110031) drop-shadow(0 3px 2px #13090116);
+  filter: drop-shadow(0 3px 4px #00000022);
+}
+.sleeve img,
+.deck canvas:not([data-ready]) {
+  filter: grayscale(1) drop-shadow(0 3px 4px #00000022);
 }
 .sleeve img {
   object-fit: contain;
@@ -182,7 +181,7 @@
   bottom: 12%;
   left: 38%;
   color: white;
-  background: #181715;
+  background: #171717;
   padding: 0.6rem 1.15rem;
   pointer-events: none;
   font-weight: 500;
@@ -360,10 +359,6 @@
   }
   .tracklist > button b {
     font-size: 0.8rem;
-  }
-  .sleeve canvas,
-  .sleeve img {
-    filter: drop-shadow(0 10px 8px #1c110032);
   }
 }
 @media (max-height: 745px) and (min-height: 640px) {

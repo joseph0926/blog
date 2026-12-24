@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 108 108" fill="#f64a1a">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 108 108" fill="#111111">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #ffffff; }
+    }
+  </style>
   <title>김영훈의 ㅎ</title>
   <path d="M32 6Q52 7 68 3L73 2L75 4L71 17Q54 21 31 20L29 14Z"/>
   <path d="M11 27Q53 33 94 18L97 19L94 35Q79 41 49 41L24 43L10 42L9 33Z"/>
