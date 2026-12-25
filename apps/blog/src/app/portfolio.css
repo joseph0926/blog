@@ -143,6 +143,22 @@
 [data-portfolio] #measurements [role='region'] {
   --reel-height: 100svh;
 }
+/* 목록의 위쪽 여백이 밖으로 빠져나가면 스크롤 방식으로 바뀔 때 아래 섹션이 당겨진다. */
+.measure-track {
+  display: flow-root;
+  min-height: calc(var(--wheel-span) * var(--reel-height));
+}
+@media (pointer: coarse) {
+  .measure-track {
+    min-height: calc(var(--touch-span) * var(--reel-height));
+  }
+}
+@media (height < 640px), (prefers-reduced-motion: reduce), (scripting: none) {
+  .measure-track {
+    display: block;
+    min-height: 0;
+  }
+}
 [data-work] {
   display: grid;
   grid-template-columns: 1fr;
