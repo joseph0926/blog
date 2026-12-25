@@ -1,6 +1,37 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('소개 페이지', () => {
+  test('작업 기록이 스크롤 방식으로 바뀌어도 프로젝트와 경력이 밀리지 않는다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const scripts = Promise.withResolvers<void>();
+    await page.route('**/*', async (route) => {
+      if (route.request().resourceType() === 'script') await scripts.promise;
+      await route.continue();
+    });
+
+    const positions = () =>
+      page.evaluate(() => {
+        const top = document.getElementById('measurements')!.offsetTop;
+        return ['about-focus', 'about-career'].map(
+          (id) => document.getElementById(id)!.offsetTop - top,
+        );
+      });
+    let initial;
+    try {
+      await page.goto('/about', { waitUntil: 'commit' });
+      await expect(page.locator('#about-career')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      initial = await positions();
+    } finally {
+      scripts.resolve();
+    }
+    await expect(page.locator('#measurements [aria-live]')).toBeAttached();
+    expect(await positions()).toEqual(initial);
+  });
+
   test('표지 제목과 장 색인이 렌더링된다', async ({ page }) => {
     await page.goto('/ko/about');
     await expect(
