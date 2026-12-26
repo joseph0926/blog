@@ -97,7 +97,7 @@ export async function PostContent({ locale, source, title }: PostContentProps) {
         <div className="border-rule my-7 overflow-x-auto border-y">
           <table
             className={cn(
-              'my-0 w-max min-w-[720px] table-auto text-sm',
+              'my-0 w-full table-auto text-sm [&_:is(th,td)]:min-w-24 [&_:is(th,td)]:break-keep',
               className,
             )}
             {...props}
