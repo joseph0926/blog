@@ -18,6 +18,19 @@ function cached(name: string, loader: Loader): Loader {
 }
 
 export const MDX_COMPONENT_LOADERS = {
+  AboutSectionsFigure: cached('AboutSectionsFigure', async () => {
+    const m =
+      await import('@/mdx/components/layout-shift/about-sections-figure');
+    return m.AboutSectionsFigure;
+  }),
+  CareerShiftFigure: cached('CareerShiftFigure', async () => {
+    const m = await import('@/mdx/components/layout-shift/career-shift-figure');
+    return m.CareerShiftFigure;
+  }),
+  WorkLogVideo: cached('WorkLogVideo', async () => {
+    const m = await import('@/mdx/components/layout-shift/work-log-video');
+    return m.WorkLogVideo;
+  }),
   LastframeClickDemo: cached('LastframeClickDemo', async () => {
     const m = await import('@/mdx/components/lastframe-click-demo');
     return m.LastframeClickDemo;

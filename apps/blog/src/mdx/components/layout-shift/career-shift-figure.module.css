@@ -1,0 +1,50 @@
+.pushed,
+.arrow,
+.arrowhead {
+  animation-duration: 400ms;
+  animation-timing-function: cubic-bezier(0.215, 0.61, 0.355, 1);
+  animation-delay: 1s;
+  animation-fill-mode: both;
+  animation-play-state: paused;
+}
+.pushed {
+  animation-name: push;
+}
+.arrow {
+  animation-name: stretch;
+  transform-box: fill-box;
+  transform-origin: top;
+}
+.arrowhead {
+  animation-name: appear;
+}
+.playing .pushed,
+.playing .arrow,
+.playing .arrowhead {
+  animation-play-state: running;
+}
+@keyframes push {
+  from {
+    transform: translateY(var(--unpushed));
+  }
+}
+@keyframes stretch {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  .pushed,
+  .arrow,
+  .arrowhead {
+    animation: none;
+  }
+  .replay {
+    display: none;
+  }
+}

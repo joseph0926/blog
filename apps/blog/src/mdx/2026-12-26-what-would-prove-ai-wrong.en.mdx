@@ -1,0 +1,194 @@
+---
+slug: '2026-12-26-what-would-prove-ai-wrong'
+title: "AI Told Me Why My Page Was Shifting. I Didn't Fix It Right Away."
+description: "On my blog's About page, the section you were looking at got pushed down. I first decided what I should see if the cause AI gave me was wrong, then measured again before fixing it."
+date: '2026-12-26'
+sourceHash: 'sha256:255ea3c49a2afb3f286e3cf35bf1301bc42c264489a4fbfea4487827f2d804ed'
+tags: ['ai', 'frontend', 'performance']
+---
+
+These days, AI writes most of the code for the apps I make. But I want to practice things like making judgments and analyzing causes, so every week I take a problem in one of my projects and decide for myself whether the cause AI gives is right, and when to call it solved.
+
+This time the problem was on this blog's About page. After reading the code, AI said that a section near the top could grow taller late, while the page was loading, and push down the content below it.
+When I measured it, the content really was being pushed down. And as I found out later, the cause was exactly what AI had said.
+
+## The Work notes section grows late
+
+The section near the top that AI meant is Work notes. On the About page, Projects and Career come below it.
+
+<AboutSectionsFigure locale="en" />
+
+Work notes is a section where the screen stays pinned as you scroll down and the notes go by one at a time.
+
+<WorkLogVideo locale="en" />
+
+But it doesn't look like this the moment you open the page. This blog builds the HTML on the server and sends it first (SSR), and JavaScript runs after that. To show the notes one at a time, the page has to know whether the screen is tall enough and whether the user has turned on reduced motion (a setting that cuts down on animation). The server can't know either one. So at first, the four notes just appear as a list.
+
+When JavaScript runs, the section switches to showing them one at a time, and it also gets taller because it needs room to scroll. AI's explanation was that this could push down Projects and Career below it.
+
+## First, I checked whether it really shifted
+
+I measured it in the Performance panel of Chrome DevTools, with the CPU slowed down 4x and the network set to Slow 4G.
+
+```text
+A layout shift occurred at 5,990 ms with a score of 0.8424,
+shifting elements including section#about-career, ...
+```
+
+`about-career` is the Career section, so it really was pushed down.
+`score` is a number that shows how much the screen shifted (CLS). Lower is better, and [anything above 0.25 is poor](https://web.dev/articles/cls). I got 0.8424.
+
+If it shifts while you're looking at Career, this is what happens on screen.
+
+<CareerShiftFigure locale="en" />
+
+## AI gave me the measurement code, and the way to read the result
+
+I knew the page was shifting, so next I had to check whether Work notes was really the reason. I asked how I could measure that, and AI gave me code to paste into the console. Every time the height of Work notes changed, it printed that height and the position of Career.
+It also told me how to read the result, using example numbers.
+
+<Conversation label="Conversation">
+
+<ChatMessage from="assistant" name="AI">
+
+The moment Work notes grew by 1,200px, Career also moved down by 1,200px. That would be strong evidence that Work notes is the cause.
+
+</ChatMessage>
+
+</Conversation>
+
+Now all I had to do was paste in the code and see whether the two numbers matched. If they did, Work notes was the cause, and then I'd write the fix myself.
+
+At this point, the practice I mentioned at the start meant writing code myself, once a week. But I wasn't sure that measuring the way AI told me to and writing only the code myself was the practice I needed. So I told AI this.
+
+<Conversation label="Conversation">
+
+<ChatMessage from="user" name="Me">
+
+It's going to be normal for AI to write the code. I think the skill I need isn't writing code and measuring like you showed me above, but something else.
+
+</ChatMessage>
+
+</Conversation>
+
+AI broke down who had done what up to that point. Picking the problem, guessing the cause, the measurement method, the measurement code, even how to interpret the result: all of it was AI. My name was only next to writing the fix. And I hadn't even done that yet.
+
+So instead of writing the code myself, I switched to the way I do it now. AI only asks questions, and I make the judgments. I left the measuring and the implementation to AI, too.
+
+## If this explanation is wrong, what should I see?
+
+This was the first question AI asked after the switch.
+
+<Conversation label="Conversation">
+
+<ChatMessage from="assistant" name="AI">
+
+What result would you have to observe to conclude that the cause AI proposed earlier is wrong?
+
+</ChatMessage>
+
+<ChatMessage from="user" name="Me">
+
+- Another section below, like Career, doesn't get pushed down
+- Things still get pushed down even after the section above is removed or kept from moving
+- But if the other section is `position: absolute`, it might not move even when the height above it changes, so that needs checking too
+
+</ChatMessage>
+
+</Conversation>
+
+If things shifted because Work notes grew, then Projects, which sits in between, has to be pushed down as well. If Projects stays put and only Career moves, there's some other reason.
+
+### Matching numbers weren't enough
+
+Once I'd decided what to measure, AI asked me this.
+
+<Conversation label="Conversation">
+
+<ChatMessage from="assistant" name="AI">
+
+- Change in height of Work notes
+- Distance Projects moved
+- Distance Career moved
+
+If all three values are 200px, is that alone enough to confirm that Work notes is the cause?
+
+</ChatMessage>
+
+<ChatMessage from="user" name="Me">
+
+No. I need to remove Work notes or lock its height, then measure how far the two sections below it move
+
+</ChatMessage>
+
+</Conversation>
+
+The way AI first told me to read the result stopped at whether the numbers matched. This time, I decided to measure once more.
+
+## I locked the height and measured again
+
+I left the measuring to AI. With the page scrolled down so that Career was visible, it measured three times with the page as it was and three times with the height of Work notes locked.
+
+| | As it was | With the height locked |
+| --- | ---: | ---: |
+| Growth in Work notes height | 1,588.5px | 0px |
+| Distance Projects was pushed | 1,588px | 0px |
+| Distance Career was pushed | 1,589px | 0px |
+
+Projects was pushed down too, and with the height locked neither one moved, so I concluded that the height of Work notes was the cause. (Neither section was `position: absolute`.)
+
+But I couldn't just leave the height locked. That only held the outer box in place. The content inside still grew, and it spilled over into Projects.
+
+## Saving the space before the page is drawn
+
+I thought I could use `min-height` to reserve as much space as the section would need after growing. I didn't know how much that was, so AI told me: on desktop, with four notes, it needed 2.5 times the height of the screen.
+
+But for users with reduced motion turned on, the notes don't switch to the scrolling version and stay as a list. (I thought the height would be the same even with the animation off.) If I reserve 2.5 screens for them too, there's a big empty space below the list. And if I check later and take it away, Career gets pulled up instead. So I had to know whether reduced motion was on before the page was drawn.
+
+I thought of `useLayoutEffect`, since it runs before the browser draws the screen. But when I saw the order AI laid out, that was too late.
+
+```text
+1. HTML and CSS arrive
+2. The browser draws the first screen       ← The user sees Career
+3. JavaScript arrives
+4. React runs
+5. useLayoutEffect runs
+6. The browser draws the screen again
+```
+
+`useLayoutEffect` does run before step 6, but because the server builds the HTML and sends it, the page is already on screen at step 2.
+
+I said I didn't know of a way to find out before JavaScript arrives, and AI told me I could use a CSS media query. That was when I first learned that a media query can tell whether reduced motion is on.
+Here's just the height part of the CSS I changed.
+
+```css
+.measure-track {
+  min-height: calc(var(--wheel-span) * var(--reel-height));
+}
+@media (height < 640px), (prefers-reduced-motion: reduce), (scripting: none) {
+  .measure-track {
+    min-height: 0;
+  }
+}
+```
+
+`--reel-height` is the height of the screen, and `--wheel-span` is the 2.5 I mentioned above. If I wrote `250svh` directly in the CSS, I'd have to change it every time I added or removed a note, and I figured I'd forget at some point. So I had it calculated from the number of notes and passed in.
+
+```tsx
+<div className="measure-track" style={reelTrackStyle(items.length)}>
+```
+
+This value is already in the HTML the server sends, so it can be used before JavaScript arrives.
+
+## Career doesn't move
+
+Before measuring, I had also decided what result would count as solved. The heading of this section is the answer I gave.
+After the fix, I had it measured three times under the same conditions, and the distance Career was pushed was 0px every time.
+
+While writing this post, I had AI compare before and after the fix once more. With Career visible, the score (CLS) also went down from 0.9938 to 0.0006.
+
+## Just comparing the numbers would have led to the same conclusion
+
+The cause AI gave at the start was right. The growth in Work notes and the distance Career was pushed were almost the same, so just comparing the numbers with the code I first got would have led to the same conclusion.
+
+But then, if someone had asked me why that was the cause, I think the only answer I could have given was "because AI said so." Now I can say that I tried locking the height of Work notes, and Career didn't get pushed down.
